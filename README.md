@@ -28,7 +28,13 @@ Compare pronunciation, rhythm and delivery, choose your preferred take, then fin
 Multiple takes give you more choices; they do not guarantee better pronunciation and require additional generation time.
 
 > [!TIP]
-> Generate one complete Cantonese sentence or natural phrase at a time. Context helps OmniVoice produce natural pronunciation, rhythm and intonation. Try `聽日朝早九點要開會，記得準時返嚟。` as one take. If a syllable needs a tone correction, use the Pitch Editor. If you regenerate, use the full sentence again.
+> Generate one complete Cantonese sentence or natural phrase at a time. Context helps OmniVoice produce natural pronunciation, rhythm and intonation.
+>
+> **Recommended:** Generate `聽日朝早九點要開會，記得準時返嚟。` as a single take.
+>
+> **Avoid:** If `開會` sounds wrong, do not generate `開會` on its own and splice it into the original recording. Isolated words may have different rhythm and intonation.
+>
+> **To correct it:** If only the tone of `會` is wrong, select that syllable in the Pitch Editor and adjust its tone. If the pronunciation itself is wrong, regenerate the entire sentence (optionally with Multiple Takes), compare the results and choose the best take.
 
 ## Screenshots
 
