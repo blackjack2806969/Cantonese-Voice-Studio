@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/logo-can.svg" alt="Cantonese Voice Studio CAN 標誌" width="112" height="112" />
   <h1>Cantonese Voice Studio</h1>
-  <p><strong>為 Apple Silicon Mac 而設、以私隱為先嘅廣東話語音複製及聲調修正工具</strong></p>
+  <p><strong>為 Apple Silicon Mac 而設、以私隱為先嘅廣東話語音複製、多版本生成及聲調修正工具</strong></p>
   <p><a href="README.md">English</a> · <strong>繁體中文（香港）</strong></p>
   <p><a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.0/Cantonese-Voice-Studio-0.4.0-mac-arm64.dmg"><strong>下載 v0.4.0 DMG</strong></a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.0/Cantonese-Voice-Studio-0.4.0-mac-arm64.zip">ZIP</a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.0">預發佈版本說明</a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/tree/cantonese-macos-0.4.0">v0.4.0 對應原始碼</a></p>
 </div>
@@ -19,7 +19,13 @@
 3. 匯入一段約 5–15 秒、清晰而且已獲講者同意嘅參考錄音，再輸入逐字稿。選擇廣東話，輸入配音稿（可以夾雜英文），設定語速同試聽。你可以儲存聲線下次再用。
 4. 喺 **Clone** 或 **History** 選擇 **Edit Pitch**。喺波形選取音節，套用按講者音域調整嘅廣東話六聲預設（55、25、33、21、23、22），拖動 F0 音高點，或者按半音調整。可以比較修正前後、復原同輸出 WAV，原始音訊會保留。
 
-喺 **Clone** 選擇生成 1、3 或 5 個版本，預設係 1 個。OmniVoice 會用相同稿件同聲線、以不同隨機種子逐個生成。每個已完成嘅版本都可以試聽、輸出 WAV 或直接開啟修音工具，亦會儲存到 History。取消生成會保留已完成嘅版本。
+### 多版本生成（Generate Multiple Takes）
+
+喺 **Clone** 選擇生成 1、3 或 5 個版本（預設係 1 個）。OmniVoice 會用相同句子、聲線同設定，以唔同隨機種子逐個生成，同一批次會重用已載入嘅模型。
+
+比較各個版本嘅發音、節奏同語氣，揀最適合嘅版本，再用廣東話修音工具微調個別音節嘅聲調。每個已完成嘅版本都可以獨立試聽、輸出 WAV 或開啟修音工具，亦會儲存到 History。即使取消生成或者之後嘅版本生成失敗，已完成嘅版本仍然保留。取消後，正在執行嘅推理可能需要一段時間先完成。
+
+多版本生成提供更多選擇，但唔保證讀音一定更準，亦需要額外生成時間。
 
 > [!TIP]
 > 每次生成一句完整嘅廣東話句子或者一個自然短語。完整語境有助 OmniVoice 讀出自然嘅發音、節奏同語調。可以試下一次過生成「聽日朝早九點要開會，記得準時返嚟。」個別音節需要修正聲調，就用修音工具。如果要重新生成，建議再生成成句。

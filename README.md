@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/logo-can.svg" alt="Cantonese Voice Studio CAN logo" width="112" height="112" />
   <h1>Cantonese Voice Studio</h1>
-  <p><strong>Privacy-first Cantonese voice cloning and tone correction for Apple Silicon Macs</strong></p>
+  <p><strong>Privacy-first Cantonese voice cloning, multiple takes and tone correction for Apple Silicon Macs</strong></p>
   <p><strong>English</strong> · <a href="README.zh-HK.md">繁體中文（香港）</a></p>
   <p><a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.0/Cantonese-Voice-Studio-0.4.0-mac-arm64.dmg"><strong>Download v0.4.0 DMG</strong></a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.0/Cantonese-Voice-Studio-0.4.0-mac-arm64.zip">ZIP</a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.0">Pre-release notes</a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/tree/cantonese-macos-0.4.0">Corresponding v0.4.0 source code</a></p>
 </div>
@@ -19,7 +19,13 @@ Scripts, reference recordings, saved voices and generated audio are processed on
 3. Import a clean 5–15 second reference recording with the speaker’s permission and enter its transcript. Choose Cantonese, enter your script (including English words where needed), set the speech speed and preview the take. You can save the voice for reuse.
 4. From **Clone** or **History**, choose **Edit Pitch**. Select a syllable on the waveform and use a speaker-relative Cantonese tone preset (55, 25, 33, 21, 23 or 22), drag F0 points or shift by semitones. Compare before and after, undo as needed and export WAV. Edits preserve the original take.
 
-In **Clone**, choose 1, 3 or 5 takes. The default is 1. OmniVoice generates the takes sequentially with the same script and voice and a different random seed for each. Play, export to WAV or open each completed take in the Pitch Editor. Completed takes are saved to History and remain available if you cancel.
+### Generate Multiple Takes
+
+In **Clone**, choose 1, 3 or 5 takes (default: 1). OmniVoice generates variations of the same sentence sequentially, using the same voice and settings but a different random seed for each take. The loaded model is reused within the batch.
+
+Compare pronunciation, rhythm and delivery, choose your preferred take, then fine-tune individual Cantonese tones in the Pitch Editor. Each completed take can be played, exported to WAV or opened for pitch editing independently. Completed takes are saved to History and remain available if you cancel or a later take fails. An inference already running may take time to finish after cancellation.
+
+Multiple takes give you more choices; they do not guarantee better pronunciation and require additional generation time.
 
 > [!TIP]
 > Generate one complete Cantonese sentence or natural phrase at a time. Context helps OmniVoice produce natural pronunciation, rhythm and intonation. Try `聽日朝早九點要開會，記得準時返嚟。` as one take. If a syllable needs a tone correction, use the Pitch Editor. If you regenerate, use the full sentence again.
