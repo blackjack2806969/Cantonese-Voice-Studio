@@ -486,7 +486,7 @@ try {
   }
   await page.evaluate(() => fetch('/api/system/flush-memory?unload_model=true', { method: 'POST' }));
   for (const { index, count, path, dragFile } of completed) {
-    await takeRow(index, count).getByRole('button', { name: 'Save as…', exact: true }).click();
+    await takeRow(index, count).getByRole('button', { name: 'Save as…', exact: true }).press('Enter');
     const saved = await pollUntil(() => readFile(resolve(captures, path)).catch(() => null),
       30000, `Take ${index} of ${count} did not export`);
     assert.deepEqual(saved, dragExports.get(dragFile), 'Save and native drag must produce identical WAVs');
@@ -494,7 +494,7 @@ try {
       new URL(request.url()).pathname === '/api/audio/' + encodeURIComponent(path));
     const upload = page.waitForResponse(response => response.request().method() === 'POST' &&
       response.url().endsWith('/tools/lexical-pitch/import'));
-    await takeRow(index, count).getByRole('button', { name: 'Edit Pitch', exact: true }).click();
+    await takeRow(index, count).getByRole('button', { name: 'Edit Pitch', exact: true }).press('Enter');
     const [, result] = await Promise.all([source, upload]);
     assert.equal(result.status(), 200);
     await page.waitForURL(url => /#\/tools\?pitch=/.test(url.hash));
