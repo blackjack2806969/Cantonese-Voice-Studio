@@ -3,7 +3,7 @@
   <h1>Cantonese Voice Studio</h1>
   <p><strong>為 Apple Silicon Mac 而設、以私隱為先嘅廣東話語音複製、多版本生成及聲調修正工具</strong></p>
   <p><a href="README.md">English</a> · <strong>繁體中文（香港）</strong></p>
-  <p><a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.0/Cantonese-Voice-Studio-0.4.0-mac-arm64.dmg"><strong>下載 v0.4.0 DMG</strong></a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.0/Cantonese-Voice-Studio-0.4.0-mac-arm64.zip">ZIP</a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.0">預發佈版本說明</a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/tree/cantonese-macos-0.4.0">v0.4.0 對應原始碼</a></p>
+  <p><a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.0/Cantonese-Voice-Studio-0.4.0-mac-arm64.dmg"><strong>下載 v0.4.0 DMG</strong></a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.0/Cantonese-Voice-Studio-0.4.0-mac-arm64.zip">ZIP</a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.0">預發佈版本說明</a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/tree/6098c8dcc2eb03cfad08b6c3508b8232f8d4e36d">v0.4.0 對應原始碼</a></p>
 </div>
 
 已喺 macOS ARM64 CI 驗證預發佈版本，實體 M1 Ultra 驗收仍待完成。 [v0.3.1 備用版本](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.3.1)

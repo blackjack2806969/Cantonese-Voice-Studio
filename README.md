@@ -3,7 +3,7 @@
   <h1>Cantonese Voice Studio</h1>
   <p><strong>Privacy-first Cantonese voice cloning, multiple takes and tone correction for Apple Silicon Macs</strong></p>
   <p><strong>English</strong> · <a href="README.zh-HK.md">繁體中文（香港）</a></p>
-  <p><a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.0/Cantonese-Voice-Studio-0.4.0-mac-arm64.dmg"><strong>Download v0.4.0 DMG</strong></a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.0/Cantonese-Voice-Studio-0.4.0-mac-arm64.zip">ZIP</a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.0">Pre-release notes</a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/tree/cantonese-macos-0.4.0">Corresponding v0.4.0 source code</a></p>
+  <p><a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.0/Cantonese-Voice-Studio-0.4.0-mac-arm64.dmg"><strong>Download v0.4.0 DMG</strong></a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.0/Cantonese-Voice-Studio-0.4.0-mac-arm64.zip">ZIP</a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.0">Pre-release notes</a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/tree/6098c8dcc2eb03cfad08b6c3508b8232f8d4e36d">Corresponding v0.4.0 source code</a></p>
 </div>
 
 This pre-release passed macOS ARM64 CI. Physical M1 Ultra acceptance is still pending. [v0.3.1 fallback](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.3.1)
