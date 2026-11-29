@@ -4329,6 +4329,14 @@
     "credentials": "加入權杖",
     "logs": "開啟記錄"
   },
+  "sharedModelLibrary": {
+    "title": "共用模型庫",
+    "automatic": "自動偵測模型庫",
+    "choose": "選擇資料夾…",
+    "reset": "使用自動偵測",
+    "readOnly": "共用模型，唯讀",
+    "failed": "無法變更模型庫資料夾。"
+  },
   "modelInstall": {
     "queued": "等待開始…",
     "downloading": "正在下載…",

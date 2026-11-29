@@ -4061,12 +4061,19 @@ def _try_reference_candidates(
 def _discover_reference_candidates() -> list[ASRBackend]:
     """The installed recognizers a reference transcription may use, in order."""
     if os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1":
-        snapshot = cantonese_reference_asr_snapshot()
-        if not snapshot:
-            return []
-        backend = PyTorchWhisperBackend(model_name=snapshot)
-        setattr(backend, "_reference_ephemeral", True)
-        return [backend]
+        from services.cantonese_models import whisper_snapshots
+
+        engines = {
+            "mlx-whisper": MLXWhisperBackend,
+            "faster-whisper": FasterWhisperBackend,
+            "pytorch-whisper": PyTorchWhisperBackend,
+        }
+        candidates = []
+        for _, engine, snapshot, _ in whisper_snapshots():
+            backend = engines[engine](model_name=snapshot)
+            setattr(backend, "_reference_ephemeral", True)
+            candidates.append(backend)
+        return candidates
     # Prefer the selected offline ASR engine. When its selected weights are not
     # installed, reuse the selected dictation engine if that model is already
     # local. Short clone references need plain transcription, which dictation
@@ -4186,13 +4193,6 @@ def transcribe_reference(audio_path: str, *, release_after: bool = False) -> str
     return text or None
 
 
-def cantonese_reference_asr_snapshot() -> str | None:
-    from api.routers.setup.models import installed_snapshot_path
-    from services.model_catalogue import CANTONESE_REFERENCE_ASR_REPO
-
-    return installed_snapshot_path(CANTONESE_REFERENCE_ASR_REPO)
-
-
 def reference_asr_installed() -> bool:
     """True when :func:`transcribe_reference` has a local recognizer to try.
 
@@ -4202,7 +4202,9 @@ def reference_asr_installed() -> bool:
     not be told that none exists (#2929/#2678). Never downloads, never raises.
     """
     if os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1":
-        return cantonese_reference_asr_snapshot() is not None
+        from services.cantonese_models import whisper_snapshots
+
+        return bool(whisper_snapshots())
     try:
         if asr_model_missing_error(
             require_installed=active_backend_id() != "openai-compat-asr",

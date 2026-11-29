@@ -4325,6 +4325,14 @@
     "credentials": "添加令牌",
     "logs": "打开日志"
   },
+  "sharedModelLibrary": {
+    "title": "共享模型库",
+    "automatic": "自动检测模型库",
+    "choose": "选择文件夹…",
+    "reset": "使用自动检测",
+    "readOnly": "共享模型，仅供读取",
+    "failed": "无法更改模型库文件夹。"
+  },
   "modelInstall": {
     "queued": "等待开始…",
     "downloading": "正在下载…",

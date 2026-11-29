@@ -4329,6 +4329,14 @@
     "credentials": "Thêm token",
     "logs": "Mở nhật ký"
   },
+  "sharedModelLibrary": {
+    "title": "Thư viện mô hình dùng chung",
+    "automatic": "Tự động phát hiện thư viện",
+    "choose": "Chọn thư mục…",
+    "reset": "Dùng chế độ tự động phát hiện",
+    "readOnly": "Mô hình dùng chung, chỉ đọc",
+    "failed": "Không thể đổi thư mục thư viện mô hình."
+  },
   "modelInstall": {
     "queued": "Đang chờ bắt đầu…",
     "downloading": "Đang tải xuống…",

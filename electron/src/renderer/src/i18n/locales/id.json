@@ -4329,6 +4329,14 @@
     "credentials": "Tambah token",
     "logs": "Buka log"
   },
+  "sharedModelLibrary": {
+    "title": "Pustaka model bersama",
+    "automatic": "Deteksi pustaka secara otomatis",
+    "choose": "Pilih folder…",
+    "reset": "Gunakan deteksi otomatis",
+    "readOnly": "Model bersama, hanya baca",
+    "failed": "Folder pustaka model tidak dapat diubah."
+  },
   "modelInstall": {
     "queued": "Menunggu dimulai…",
     "downloading": "Mengunduh…",

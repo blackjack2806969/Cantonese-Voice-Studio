@@ -116,6 +116,7 @@ export function useEngineSetup(operation = 'tts') {
     let unsubscribe: (() => void) | undefined;
     try {
       if (installOmniVoice) {
+        toast.dismiss('omnivoice-download');
         omniVoiceDownload.setState(() => 0);
         unsubscribe = window.voicestudio?.backend?.onOmniVoiceDownloadProgress?.((percent) =>
           omniVoiceDownload.setState(() => percent),
@@ -153,8 +154,12 @@ export function useEngineSetup(operation = 'tts') {
         );
       }
     } catch (error) {
-      if (installOmniVoice) toast.error(t('engines.omnivoice_setup_failed'));
-      else repair(`Automatic model setup failed: ${describeError(error)}`);
+      if (installOmniVoice) {
+        await refreshReadiness();
+        const state = client.getQueryData<ModelCatalogueResponse>(['model-catalogue']);
+        if (!state?.models.some(model => model.repo_id === 'k2-fsa/OmniVoice' && model.installed))
+          toast.error(t('engines.omnivoice_setup_failed'), { id: 'omnivoice-download' });
+      } else repair(`Automatic model setup failed: ${describeError(error)}`);
     } finally {
       unsubscribe?.();
       if (installOmniVoice) omniVoiceDownload.setState(() => null);

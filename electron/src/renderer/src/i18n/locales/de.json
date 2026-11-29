@@ -4329,6 +4329,14 @@
     "credentials": "Token hinzufügen",
     "logs": "Protokolle öffnen"
   },
+  "sharedModelLibrary": {
+    "title": "Gemeinsame Modellbibliothek",
+    "automatic": "Bibliothek automatisch erkennen",
+    "choose": "Ordner auswählen …",
+    "reset": "Automatisch erkennen",
+    "readOnly": "Gemeinsam genutzt, schreibgeschützt",
+    "failed": "Der Ordner der Modellbibliothek konnte nicht geändert werden."
+  },
   "modelInstall": {
     "queued": "Wartet auf Start…",
     "downloading": "Wird heruntergeladen…",

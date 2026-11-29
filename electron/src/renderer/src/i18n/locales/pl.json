@@ -4359,6 +4359,14 @@
     "credentials": "Dodaj token",
     "logs": "Otwórz dzienniki"
   },
+  "sharedModelLibrary": {
+    "title": "Wspólna biblioteka modeli",
+    "automatic": "Wykryj bibliotekę automatycznie",
+    "choose": "Wybierz folder…",
+    "reset": "Użyj automatycznego wykrywania",
+    "readOnly": "Model współdzielony, tylko do odczytu",
+    "failed": "Nie udało się zmienić folderu biblioteki modeli."
+  },
   "modelInstall": {
     "queued": "Oczekiwanie na rozpoczęcie…",
     "downloading": "Pobieranie…",

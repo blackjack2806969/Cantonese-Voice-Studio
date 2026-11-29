@@ -4331,6 +4331,14 @@
     "credentials": "Adicionar token",
     "logs": "Abrir registros"
   },
+  "sharedModelLibrary": {
+    "title": "Biblioteca de modelos compartilhada",
+    "automatic": "Detectar a biblioteca automaticamente",
+    "choose": "Escolher pasta…",
+    "reset": "Usar detecção automática",
+    "readOnly": "Modelo compartilhado, somente leitura",
+    "failed": "Não foi possível alterar a pasta da biblioteca de modelos."
+  },
   "modelInstall": {
     "queued": "Aguardando início…",
     "downloading": "Baixando…",

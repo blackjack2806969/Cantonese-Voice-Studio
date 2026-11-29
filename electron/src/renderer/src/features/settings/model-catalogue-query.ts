@@ -13,6 +13,7 @@ export interface CatalogueModel {
   engines?: string[];
   size_gb: number;
   installed: boolean;
+  shared_read_only?: boolean;
   sidecar_managed?: boolean;
   supported: boolean;
   dictation_id?: string;
@@ -38,6 +39,7 @@ export interface CatalogueModel {
 
 export interface ModelCatalogueResponse {
   models: CatalogueModel[];
+  shared_library?: string | null;
   total_installed_bytes?: number;
   disk_free_gb?: number;
   /** Free space the backend keeps on top of every model download. */

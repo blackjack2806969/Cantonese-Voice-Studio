@@ -41,7 +41,7 @@ from services.reference_transcript import (
 from services.binary_preflight import InvalidBinaryError
 from services.model_acceptance import ModelLicenceNotAccepted
 from core import event_bus
-from core.failure import ReferenceTranscriptRequiredError
+from core.failure import REFERENCE_TRANSCRIPT_REQUIRED_MESSAGE, ReferenceTranscriptRequiredError
 from core.render_trace import call as trace_call
 from core.logging_utils import log_safe
 from core.browser_guard import reject_cross_site_get
@@ -2066,7 +2066,8 @@ async def generate_speech(
                 "See GET /engines/tts for the list of valid engine ids."
             ),
         )
-    if os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1":
+    cantonese_offline = os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1"
+    if cantonese_offline:
         from services.omnivoice_checkpoint import installed_omnivoice_checkpoint
 
         if not backend_cls.is_available()[0]:
@@ -2400,6 +2401,18 @@ async def generate_speech(
                 persist_ref_text_profile_id, ref_text, replace=persist_replace_ref_text,
                 ref_audio_file=persist_ref_audio_file,
             )
+
+    if cantonese_offline and ref_audio_path and not ref_text:
+        from services.asr_backend import reference_asr_installed
+
+        # Long references are transcribed over the selected passage below.
+        if not ref_picks_own_passage or not await asyncio.to_thread(reference_asr_installed):
+            if ref_lease is not None:
+                ref_lease.finish_request()
+            raise HTTPException(400, detail={
+                "code": "reference_transcript_required",
+                "message": REFERENCE_TRANSCRIPT_REQUIRED_MESSAGE,
+            })
 
     # #2764: choosing the best 15 s window of a long reference runs the
     # installed recognizer over several windows — minutes on a CPU. Inside the
@@ -2964,8 +2977,6 @@ async def generate_speech(
     except ReferenceTranscriptRequiredError as e:
         # Structured so the app shows its localized remedy by `code` (#4223).
         logger.error("Validation failed: clone reference has no transcript")
-        from core.failure import REFERENCE_TRANSCRIPT_REQUIRED_MESSAGE
-
         raise HTTPException(
             status_code=400,
             detail={

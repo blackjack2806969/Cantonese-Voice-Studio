@@ -18,14 +18,17 @@ import { DiarisationSettings } from './model-list/diarisation-list';
 import { DictationList } from './model-list/dictation-list';
 import { EngineFamilyList } from './model-list/engine-family-list';
 import { EngineSetupNotice, useEngineSetup } from '@/components/engine-notice';
-import { CantoneseWhisperSetup } from '@/components/cantonese-whisper-setup';
+import { CantoneseModelLibrary, CantoneseWhisperSetup } from '@/components/cantonese-whisper-setup';
 import { isCantoneseStudio } from '@/lib/cantonese-studio';
+import { useModelCatalogue } from './model-catalogue-query';
+import { ModelLicense } from './model-license';
 
 export { DiarisationSettings };
 
 function CantoneseOmniVoiceStatus() {
   const { t } = useTranslation();
   const setup = useEngineSetup('clone');
+  const model = useModelCatalogue().data?.models.find(item => item.repo_id === 'k2-fsa/OmniVoice');
   return (
     <SettingsSection icon={CpuIcon} title="OmniVoice">
       {setup.blocked ? <EngineSetupNotice setup={setup} /> : (
@@ -33,6 +36,7 @@ function CantoneseOmniVoiceStatus() {
           {t(setup.omniVoiceStatus === 'ready' ? 'engines.omnivoice_ready' : 'common.loading')}
         </p>
       )}
+      {model && <ModelLicense repoId={model.repo_id} label="OmniVoice" info={model.license_info} acceptance={model.license_acceptance} />}
     </SettingsSection>
   );
 }
@@ -75,6 +79,7 @@ function FamilyIndex() {
  * model no engine claims) with its install and select actions on the row.
  */
 export function ModelSettings({ family }: { family?: ModelFamily }) {
+  const { t } = useTranslation();
   switch (family) {
     case undefined:
       return <FamilyIndex />;
@@ -107,12 +112,16 @@ export function ModelSettings({ family }: { family?: ModelFamily }) {
         </>
       );
     case 'tts':
-      return <>
-        {isCantoneseStudio() && <CantoneseOmniVoiceStatus />}
-        <EngineFamilyList family="tts" />
-        {isCantoneseStudio() && <SettingsSection icon={MicIcon} title="Whisper small">
-          <CantoneseWhisperSetup />
-        </SettingsSection>}
-      </>;
+      return isCantoneseStudio() ? (
+        <>
+          <CantoneseOmniVoiceStatus />
+          <SettingsSection icon={MicIcon} title={t('failureAction.models_asr')}>
+            <CantoneseWhisperSetup />
+          </SettingsSection>
+          <SettingsSection icon={CpuIcon} title={t('sharedModelLibrary.title')}>
+            <CantoneseModelLibrary />
+          </SettingsSection>
+        </>
+      ) : <EngineFamilyList family="tts" />;
   }
 }

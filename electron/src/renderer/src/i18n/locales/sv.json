@@ -4329,6 +4329,14 @@
     "credentials": "Lägg till token",
     "logs": "Öppna loggar"
   },
+  "sharedModelLibrary": {
+    "title": "Delat modellbibliotek",
+    "automatic": "Hitta biblioteket automatiskt",
+    "choose": "Välj mapp…",
+    "reset": "Använd automatisk identifiering",
+    "readOnly": "Delad modell, skrivskyddad",
+    "failed": "Det gick inte att ändra modellbibliotekets mapp."
+  },
   "modelInstall": {
     "queued": "Väntar på start…",
     "downloading": "Laddar ned…",

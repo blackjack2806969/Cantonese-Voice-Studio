@@ -1151,7 +1151,9 @@ def _reference_asr_identity() -> str:
         from services import asr_backend as ab
 
         if os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1":
-            return ab.cantonese_reference_asr_snapshot() or "none"
+            from services.cantonese_models import whisper_snapshots
+
+            return "|".join(path for _, _, path, _ in whisper_snapshots()) or "none"
 
         parts = []
         if ab.asr_model_missing_error() is None:

@@ -189,7 +189,7 @@ async def transcribe_audio(
         def _run():
             if cantonese_reference:
                 from services.asr_backend import transcribe_reference
-                return {"text": transcribe_reference(tmp.name, release_after=True) or ""}, "pytorch-whisper", None
+                return {"text": transcribe_reference(tmp.name, release_after=True) or ""}, "local-whisper", None
             if reference_fallback:
                 from services.asr_backend import transcribe_reference
                 return {"text": transcribe_reference(tmp.name) or ""}, "reference", None

@@ -82,12 +82,32 @@ jobs:
         run: |
           dmgs=(electron/release/Cantonese-Voice-Studio-*-mac-arm64.dmg)
           test "${#dmgs[@]}" = 1 && test -f "${dmgs[0]}"
-          mount="$RUNNER_TEMP/cantonese-dmg"
-          mkdir -p "$mount"
-          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "${dmgs[0]}"
+          version=$(node --input-type=module -e 'import { CANTONESE_VERSION } from "./config/app-config.mjs"; console.log(CANTONESE_VERSION)')
+          mount="/Volumes/Cantonese Voice Studio $version"
+          hdiutil attach -noautoopen -readonly -mountpoint "$mount" "${dmgs[0]}"
           trap 'hdiutil detach "$mount"' EXIT
-          bundle="$RUNNER_TEMP/Cantonese Voice Studio.app"
-          ditto "$mount/Cantonese Voice Studio.app" "$bundle"
+          test "$(readlink "$mount/Applications")" = /Applications
+          mkdir -p artifacts/cantonese/packaged
+          defaults write NSGlobalDomain AppleShowAllExtensions -bool true
+          killall Finder || true
+          sleep 2
+          open -a Finder "$mount"
+          sleep 3
+          swift electron/tests/cantonese-dmg-window.swift artifacts/cantonese/packaged/installer-finder.png
+          test -s artifacts/cantonese/packaged/installer-finder.png
+          bundle="/Applications/Cantonese Voice Studio.app"
+          test ! -e "$bundle"
+          sudo /usr/bin/ditto "$mount/Cantonese Voice Studio.app" "$bundle"
+          /usr/bin/codesign --verify --strict "$bundle"
+          export CANTONESE_UPSTREAM_ASR_HUB="$RUNNER_TEMP/original-asr-hub"
+          PYTHONPATH=backend .venv/bin/python - <<'PYTHON'
+          import os
+          from huggingface_hub import snapshot_download
+          from services.hf_revisions import revision_for
+          repo = "openai/whisper-large-v3-turbo"
+          snapshot_download(repo, revision=revision_for(repo), cache_dir=os.environ["CANTONESE_UPSTREAM_ASR_HUB"],
+                            allow_patterns=["*.json", "*.txt", "model.safetensors"], token=False)
+          PYTHON
           CANTONESE_SMOKE_EXECUTABLE="$bundle/Contents/MacOS/cantonese-offline" \
             node electron/tests/cantonese-packaged-smoke.mjs
       - name: Retain packaged test evidence

@@ -1,12 +1,42 @@
 import { app, dialog, ipcMain, type BrowserWindow } from 'electron';
+import { realpath, rename, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { bundledPython, bundledRuntimeEnv } from './bundled-runtime';
+import { bundledPython, bundledRuntimeEnv, CANTONESE_MODEL_LIBRARY_SETTING, cantoneseModelLibraryEnv } from './bundled-runtime';
 import { runRuntimeProbe } from './runtime-probe';
 import { assertTrustedMainFrame } from './trusted-ipc';
 import { sendToLiveWindow } from './window-safety';
 import type { BackendSupervisor } from './backend';
 
 export function registerCantoneseInstaller(backend: BackendSupervisor, window: () => BrowserWindow | null) {
+  let choosing = false;
+  ipcMain.handle('cantonese-model-library:choose', async (event, automatic: unknown) => {
+    const owner = window();
+    assertTrustedMainFrame(event, owner);
+    if (typeof automatic !== 'boolean' || choosing || !app.isPackaged || backend.connection.remote) return false;
+    choosing = true;
+    try {
+      const userData = app.getPath('userData');
+      const current = cantoneseModelLibraryEnv(userData).VOICESTUDIO_SHARED_MODEL_LIBRARY;
+      let folder: string | undefined;
+      if (!automatic) {
+        const picked = await dialog.showOpenDialog(owner, {
+          defaultPath: current,
+          properties: ['openDirectory'],
+        });
+        if (picked.canceled || !picked.filePaths[0]) return false;
+        folder = await realpath(picked.filePaths[0]);
+        if (!(await stat(folder)).isDirectory()) return false;
+      }
+      if (folder === current) return false;
+      const path = join(userData, CANTONESE_MODEL_LIBRARY_SETTING);
+      await writeFile(`${path}.tmp`, JSON.stringify(folder ?? null), { mode: 0o600 });
+      await rename(`${path}.tmp`, path);
+      await backend.restart();
+      return true;
+    } finally {
+      choosing = false;
+    }
+  });
   for (const model of ['omnivoice', 'whisper-small'] as const) {
     let pending: Promise<boolean> | null = null;
     const whisper = model === 'whisper-small';
@@ -46,6 +76,7 @@ export function registerCantoneseInstaller(backend: BackendSupervisor, window: (
           '-I', '-S', '-B', join(root, 'scripts/prepare_cantonese_models.py'), model,
         ], root, {
           ...runtime,
+          ...cantoneseModelLibraryEnv(app.getPath('userData')),
           OMNIVOICE_DATA_DIR: join(runtime.HF_HUB_CACHE!, '.setup'),
           HOME: process.env.HOME,
           TMPDIR: process.env.TMPDIR,

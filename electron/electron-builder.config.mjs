@@ -291,8 +291,8 @@ export default {
     iconSize: cantonese ? 128 : 112,
     iconTextSize: cantonese ? 10 : 12,
     contents: [
-      { x: cantonese ? 195 : 170, y: cantonese ? 168 : 160, type: 'file' },
-      { x: cantonese ? 565 : 490, y: cantonese ? 168 : 160, type: 'link', path: '/Applications' },
+      { x: cantonese ? 195 : 170, y: cantonese ? 166 : 160, type: 'file' },
+      { x: cantonese ? 565 : 490, y: cantonese ? 166 : 160, type: 'link', path: '/Applications' },
     ],
   },
   mas: {

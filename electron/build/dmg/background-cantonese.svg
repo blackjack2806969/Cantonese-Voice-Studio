@@ -24,9 +24,11 @@
       <stop offset="0.55" stop-color="#F47FA3"/>
       <stop offset="1" stop-color="#F7AE73"/>
     </linearGradient>
-    <linearGradient id="card" x1="0" y1="85" x2="0" y2="273" gradientUnits="userSpaceOnUse">
+    <linearGradient id="card" x1="0" y1="81" x2="0" y2="282" gradientUnits="userSpaceOnUse">
       <stop stop-color="#FFFFFF" stop-opacity="0.08"/>
-      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.03"/>
+      <stop offset="0.71" stop-color="#FFFFFF" stop-opacity="0.03"/>
+      <stop offset="0.78" stop-color="#7E7487"/>
+      <stop offset="1" stop-color="#7E7487"/>
     </linearGradient>
     <linearGradient id="floor" x1="0" y1="355" x2="0" y2="480" gradientUnits="userSpaceOnUse">
       <stop stop-color="#FFFFFF"/>
@@ -61,20 +63,15 @@
 
   <text x="380" y="56" text-anchor="middle" font-family="System Font, SF Pro Display, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" font-weight="600" letter-spacing="-0.2" fill="#F6EEF4">Drag Cantonese Voice Studio to Applications</text>
 
-  <!-- Icon slots: frosted cards with the app tile's hairline rim. -->
+  <!-- The bottom of each card leaves room for Finder's own label and offset. -->
   <g stroke="#FFFFFF" stroke-opacity="0.10">
-    <rect id="app-slot" x="89.5" y="84.5" width="211" height="187" rx="22" fill="url(#card)"/>
-    <rect id="applications-slot" x="459.5" y="84.5" width="211" height="187" rx="22" fill="url(#card)"/>
-  </g>
-  <!-- Label pills, luminance ~0.19: ~4.5:1 against black and white text. -->
-  <g fill="#7E7487">
-    <rect x="105" y="238" width="180" height="23" rx="11.5"/>
-    <rect x="475" y="238" width="180" height="23" rx="11.5"/>
+    <rect id="app-slot" x="77" y="81" width="236" height="201" rx="22" fill="url(#card)"/>
+    <rect id="applications-slot" x="447" y="81" width="236" height="201" rx="22" fill="url(#card)"/>
   </g>
 
   <!-- Drag arrow: solid brand gradient with a soft glow beneath. -->
-  <path d="M317 168H440" stroke="#F47FA3" stroke-opacity="0.5" stroke-width="10" stroke-linecap="round" filter="url(#soft)"/>
-  <path d="M317 168H443M425 152l18 16-18 16" fill="none" stroke="url(#arrow)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M327 166H430" stroke="#F47FA3" stroke-opacity="0.5" stroke-width="10" stroke-linecap="round" filter="url(#soft)"/>
+  <path id="install-arrow" d="M327 166H433M415 150l18 16-18 16" fill="none" stroke="url(#arrow)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
 
   <!-- Footer. -->
   <g font-family="System Font, SF Pro Text, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="12" fill="#B8ACC0">

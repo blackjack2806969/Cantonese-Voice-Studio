@@ -4329,6 +4329,14 @@
     "credentials": "Engadir token",
     "logs": "Abrir rexistros"
   },
+  "sharedModelLibrary": {
+    "title": "Biblioteca de modelos compartida",
+    "automatic": "Detectar a biblioteca automaticamente",
+    "choose": "Escoller cartafol…",
+    "reset": "Usar a detección automática",
+    "readOnly": "Modelo compartido, só lectura",
+    "failed": "Non se puido cambiar o cartafol da biblioteca de modelos."
+  },
   "modelInstall": {
     "queued": "Agardando para comezar…",
     "downloading": "Descargando…",

@@ -53,7 +53,7 @@ import {
   type InstallFailure,
 } from '../shared/utils/installFailure';
 import { runtimeSetupSupported } from './distribution';
-import { bundledPython, bundledRuntimeEnv } from './bundled-runtime';
+import { bundledPython, bundledRuntimeEnv, cantoneseModelLibraryEnv } from './bundled-runtime';
 import { asciiSafePthFiles } from './pth-ascii';
 import { devProbeStamped, writeDevProbeStamp } from './dev-probe-stamp';
 import { applyWeightLoadFallback, CrashJournal } from './crash-journal';
@@ -704,11 +704,12 @@ function childEnv(
   platform = process.platform,
 ): NodeJS.ProcessEnv {
   const bundled = app.isPackaged && !runtimeSetupSupported();
+  const cantonese = bundled && process.env.VOICESTUDIO_CANTONESE_BUNDLED === '1';
   const env: NodeJS.ProcessEnv = {
     ...(app.isPackaged && !bundled ? legacyStorageEnv(legacyTauriRoots()) : {}),
     ...process.env,
   };
-  const scopedRoot = app.isPackaged ? scopedRuntimeRoot() : null;
+  const scopedRoot = app.isPackaged && !cantonese ? scopedRuntimeRoot() : null;
   if (scopedRoot) {
     Object.assign(env, scopedStorageEnv(scopedRoot, env));
     for (const dir of [scopedStorage(scopedRoot).temp]) {
@@ -729,15 +730,12 @@ function childEnv(
   env.PYTHONUTF8 = '1';
   if (app.isPackaged && !runtimeSetupSupported()) {
     const selectedData = env.OMNIVOICE_DATA_DIR;
-    const legacyCache = env.OMNIVOICE_CACHE_DIR || env.HF_HUB_CACHE || env.HUGGINGFACE_HUB_CACHE || env.HF_HOME;
+    if (cantonese) Object.assign(env, cantoneseModelLibraryEnv(app.getPath('userData'), env));
     Object.assign(env, bundledRuntimeEnv(backendRoot(), app.getPath('userData')));
-    if (process.env.VOICESTUDIO_CANTONESE_BUNDLED === '1') {
-      env.VOICESTUDIO_OMNIVOICE_BUNDLED_CACHE = env.HF_HUB_CACHE;
-      if (legacyCache) env.VOICESTUDIO_OMNIVOICE_LEGACY_CACHE = legacyCache;
-    }
+    if (cantonese) env.OMNIVOICE_ENV_FILE = join(app.getPath('userData'), 'config', 'backend.env');
     // Keep an explicit data pointer even when its bookmark is stale/malformed.
     // Access must fail visibly; never redirect existing data to an empty default.
-    if (selectedData) env.OMNIVOICE_DATA_DIR = selectedData;
+    if (!cantonese && selectedData) env.OMNIVOICE_DATA_DIR = selectedData;
   }
   // Arms backend/core/parent_liveness.py: stdin EOF == "the shell is gone".
   env.OMNIVOICE_DESKTOP_CONTAINED = '1';

@@ -598,7 +598,7 @@ def install_sidecar_engine(engine_id: str):
     translation-engine route so a mis-aimed client can self-correct.
     """
     if os.environ.get("VOICESTUDIO_CANTONESE_BUNDLED") == "1":
-        raise HTTPException(status_code=409, detail="Download OmniVoice in Clone.")
+        raise HTTPException(status_code=409, detail="Use Settings → Models to install models in Cantonese Voice Studio.")
     from services import sidecar_install
     try:
         return sidecar_install.start_install(engine_id)

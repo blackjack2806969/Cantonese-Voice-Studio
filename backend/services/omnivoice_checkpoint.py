@@ -14,6 +14,10 @@ _DEFAULT_OMNIVOICE_CHECKPOINT = "k2-fsa/OmniVoice"
 
 def installed_omnivoice_checkpoint() -> str | None:
     """Find the complete upstream checkpoint without moving or modifying it."""
+    if os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1":
+        from services.cantonese_models import omnivoice_snapshot
+
+        return omnivoice_snapshot()
     from pathlib import Path
     from services.hf_revisions import installed_revision, revision_for
     from services.model_catalogue import (

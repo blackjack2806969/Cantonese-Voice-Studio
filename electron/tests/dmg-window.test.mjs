@@ -93,11 +93,13 @@ test('the Cantonese background and Finder settings share the same layout', async
   assert.equal(applications.path, '/Applications');
   assert.equal(app.y, applications.y);
   assert.equal(app.x + applications.x, size.width);
+  assert.match(svg, new RegExp(`id="install-arrow" d="M327 ${app.y}H433`));
   for (const [slot, icon] of [['app-slot', app], ['applications-slot', applications]]) {
     const rect = svg.match(new RegExp(`<rect id="${slot}" x="([\\d.]+)" y="([\\d.]+)" width="(\\d+)"`));
     assert.ok(rect, slot);
     assert.equal(Number(rect[1]) + Number(rect[3]) / 2, icon.x);
     assert.ok(Number(rect[2]) < icon.y - cantoneseDmg.iconSize / 2);
+    assert.ok(Number(rect[3]) >= 200, 'the icon slot leaves space on either side of the full filename');
   }
   assert.match(svg, /github\.com\/blackjack2806969\/Cantonese-Voice-Studio/);
   assert.match(svg, /Based on VoiceStudio by debpalash/);

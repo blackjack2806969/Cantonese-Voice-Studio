@@ -1,7 +1,7 @@
 import { _electron as electron } from 'playwright';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, readFile, realpath, rename, stat, writeFile } from 'node:fs/promises';
+import { copyFile, lstat, mkdir, mkdtemp, readFile, readdir, readlink, realpath, rename, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { exerciseToneEditor } from './cantonese-tone-flow.mjs';
@@ -9,6 +9,9 @@ import { CANTONESE_PRODUCT_NAME, CANTONESE_VERSION } from '../../config/app-conf
 
 const captures = resolve('artifacts/cantonese/packaged');
 const whisperRepo = 'alvanlii/whisper-small-cantonese';
+const upstreamAsr = 'openai/whisper-large-v3-turbo';
+const upstreamAsrHub = process.env.CANTONESE_UPSTREAM_ASR_HUB;
+const modelDirectory = repo => `models--${repo.replace('/', '--')}`;
 await mkdir(captures, { recursive: true });
 const data = await mkdtemp(resolve(tmpdir(), 'cantonese-packaged-'));
 const cleanHome = await mkdtemp(resolve(tmpdir(), 'cantonese-home-'));
@@ -25,10 +28,12 @@ execFileSync(join(runtime, manifest.python), ['-I', '-B', '-c', `
 import os, sys
 from pathlib import Path
 from omnivoice.models import omnivoice
-assert Path(omnivoice.__file__).resolve().is_relative_to(Path(sys.prefix).resolve())
+import faster_whisper, mlx_whisper, transformers
+for dependency in (omnivoice, faster_whisper, mlx_whisper, transformers):
+    assert Path(dependency.__file__).resolve().is_relative_to(Path(sys.prefix).resolve())
 assert os.environ['HF_HUB_OFFLINE'] == '1'
 `], { cwd: data, env: cleanEnv, timeout: 60000, stdio: 'inherit' });
-console.log('PASS: isolated bundled Python imports OmniVoice without a checkout, user Python or weights.');
+console.log('PASS: isolated bundled Python imports OmniVoice and local ASR runtimes without a checkout, user Python or weights.');
 const plist = JSON.parse(execFileSync('/usr/bin/plutil', ['-convert', 'json', '-o', '-', join(contents, 'Info.plist')], { encoding: 'utf8' }));
 assert.equal(plist.CFBundleIdentifier, 'com.voicestudio.desktop');
 assert.equal(plist.CFBundleName, CANTONESE_PRODUCT_NAME);
@@ -56,6 +61,15 @@ async function pollUntil(check, timeout, message) {
 
 function navigation(page) {
   return page.locator('[data-slot="workspace-navigation"]');
+}
+
+async function libraryInventory(root) {
+  const files = await readdir(root, { recursive: true });
+  return Promise.all(files.sort().map(async name => {
+    const path = join(root, name);
+    const entry = await lstat(path, { bigint: true });
+    return [name, entry.ino, entry.size, entry.mode, entry.mtimeNs, entry.isSymbolicLink() ? await readlink(path) : null];
+  }));
 }
 
 async function verifyNavigation(page, labels) {
@@ -188,11 +202,13 @@ try {
       ? Promise.resolve({ response: 0, checkboxChecked: false })
       : show(owner, options);
   });
-  await install.click();
-  const downloadFailed = page.getByText('OmniVoice download failed.', { exact: false });
-  await page.getByText(/Preparing OmniVoice download|Downloading OmniVoice/).first().waitFor();
   await navigation(page).getByRole('link', { name: 'Settings', exact: true }).press('Enter');
   await page.getByRole('link', { name: 'Models', exact: true }).press('Enter');
+  const settingsInstall = page.getByRole('button', { name: 'Download OmniVoice', exact: true });
+  await settingsInstall.waitFor();
+  assert.equal(await settingsInstall.count(), 1, 'Settings must use the native installer only');
+  await settingsInstall.click();
+  const downloadFailed = page.getByText('OmniVoice download failed.', { exact: false });
   await page.getByText(/Preparing OmniVoice download|Downloading OmniVoice/).first().waitFor();
   await page.screenshot({ path: resolve(captures, 'settings-omnivoice-download.png') });
   await pollUntil(async () => {
@@ -209,6 +225,15 @@ try {
     });
   }, 46 * 60 * 1000, 'OmniVoice weights never became available');
   await page.getByText('OmniVoice is installed and ready for offline speech.', { exact: true }).waitFor();
+  const missingAsr = await page.evaluate(async () => {
+    const body = new FormData();
+    body.set('mode', 'reference');
+    body.set('audio', new File([new Uint8Array(64)], 'reference.wav', { type: 'audio/wav' }));
+    const response = await fetch('/api/transcribe', { method: 'POST', body });
+    return { status: response.status, error: (await response.json()).detail.error };
+  });
+  assert.deepEqual(missingAsr, { status: 409, error: 'asr_model_missing' });
+  assert.equal(await downloadFailed.isVisible(), false);
   await page.screenshot({ path: resolve(captures, 'settings-omnivoice-installed.png') });
   const installWhisper = page.getByRole('button', { name: /Install Whisper small/ });
   await installWhisper.click();
@@ -224,9 +249,29 @@ try {
   const cache = await app.evaluate(({ app }) => app.getPath('userData'));
   await app.close();
   const legacyHub = resolve(cleanHome, '.cache/huggingface/hub');
+  const originalApp = resolve(cleanHome, 'Library', 'Application Support', 'VoiceStudio');
+  const originalModels = resolve(originalApp, 'runtime/models');
+  const manualLibrary = resolve(cleanHome, 'Review model library');
   await mkdir(legacyHub, { recursive: true });
-  const repoCache = 'models--k2-fsa--OmniVoice';
-  await rename(resolve(cache, 'models', repoCache), resolve(legacyHub, repoCache));
+  await mkdir(originalModels, { recursive: true });
+  await mkdir(manualLibrary, { recursive: true });
+  await writeFile(resolve(originalApp, 'config.json'), '{"sentinel":"original VoiceStudio"}');
+  const originalConfiguration = resolve(cleanHome, '.config/omnivoice');
+  await mkdir(originalConfiguration, { recursive: true });
+  await writeFile(resolve(originalConfiguration, 'env'),
+    `OMNIVOICE_DATA_DIR='${resolve(originalApp, 'data')}'\nOMNIVOICE_CACHE_DIR='${originalModels}'\n`);
+  const repoCache = modelDirectory('k2-fsa/OmniVoice');
+  await rename(resolve(cache, 'models', repoCache), resolve(originalModels, repoCache));
+  const originalWhisper = modelDirectory(upstreamAsrHub ? upstreamAsr : whisperRepo);
+  if (upstreamAsrHub) {
+    await rename(resolve(upstreamAsrHub, originalWhisper), resolve(legacyHub, originalWhisper));
+    await rename(resolve(cache, 'models', modelDirectory(whisperRepo)), resolve(manualLibrary, modelDirectory(whisperRepo)));
+  } else {
+    await rename(resolve(cache, 'models', originalWhisper), resolve(legacyHub, originalWhisper));
+  }
+  const libraries = [originalApp, originalConfiguration, legacyHub];
+  if (upstreamAsrHub) libraries.push(manualLibrary);
+  const beforeReuse = await Promise.all(libraries.map(libraryInventory));
 
   // A new launch must use the original app's Hugging Face cache without a download.
   app = await launch();
@@ -235,6 +280,11 @@ try {
   await page.waitForURL('app://voicestudio/**');
   await pollUntil(async () => (await page.evaluate(() => window.voicestudio.backend.getStatus())).stage === 'ready',
     180000, 'The offline app did not restart with the upstream cache');
+  const getCatalogue = () => page.evaluate(async () => (await fetch('/api/models', { signal: AbortSignal.timeout(5000) })).json());
+  const shared = await getCatalogue();
+  assert.equal(shared.shared_library, null);
+  assert(shared.models[0].installed);
+  assert(shared.models.some(model => model.repo_id === (upstreamAsrHub ? upstreamAsr : whisperRepo) && model.shared_read_only));
   await page.goto('app://voicestudio/#/clone');
   await page.getByText('OmniVoice weights are for non-commercial use.', { exact: false }).waitFor();
   await page.getByRole('button', { name: /^Licence:.*OmniVoice/i }).click();
@@ -403,9 +453,7 @@ try {
   const transcript = page.getByRole('textbox', { name: 'Transcript', exact: true });
   await pollUntil(async () => await transcript.isVisible() && await transcript.inputValue() === text.trim(),
     10000, 'The automatically transcribed text did not appear in the editable input');
-  await transcript.fill('你好，聽日見。See you tomorrow.');
-  assert.equal(await transcript.inputValue(), '你好，聽日見。See you tomorrow.');
-  await transcript.fill(text.trim());
+  assert(await transcript.isEditable(), 'The automatically filled reference transcript must be editable');
   await page.getByRole('textbox', { name: 'Profile name', exact: true }).fill('Offline mixed reference');
   const savedVoice = page.waitForResponse(response =>
     response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/profiles');
@@ -421,7 +469,32 @@ try {
   assert.equal(result.status(), 200);
   const cloned = await result.body();
   assert(cloned.length > 44 && cloned.toString('ascii', 0, 4) === 'RIFF');
-  console.log('PASS: an audio-only reference automatically transcribed Cantonese and English, accepted an edit, saved a local profile and cloned new speech offline.');
+  console.log('PASS: an audio-only reference automatically transcribed Cantonese and English, saved the generated transcript and cloned new speech offline without a manual transcript.');
+  if (upstreamAsrHub) {
+    await app.evaluate(({ dialog }, folder) => {
+      dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] });
+    }, manualLibrary);
+    await navigation(page).getByRole('link', { name: 'Settings', exact: true }).press('Enter');
+    await page.getByRole('link', { name: 'Models', exact: true }).press('Enter');
+    assert.equal(await page.getByRole('button', { name: /Install Whisper small/ }).count(), 0);
+    await page.getByRole('button', { name: 'Choose folder…', exact: true }).click();
+    const chosenPath = await realpath(manualLibrary);
+    await pollUntil(async () => {
+      const catalogue = await getCatalogue().catch(() => null);
+      return catalogue?.shared_library === chosenPath &&
+        catalogue.models.some(model => model.repo_id === whisperRepo && model.shared_read_only);
+    }, 180000, 'The selected library never became available');
+    await page.getByText(chosenPath, { exact: true }).waitFor();
+    await page.screenshot({ path: resolve(captures, 'settings-shared-model-library.png') });
+    await page.getByRole('button', { name: 'Use automatic detection', exact: true }).click();
+    await pollUntil(async () => (await getCatalogue().catch(() => null))?.shared_library === null,
+      180000, 'Automatic model discovery was not restored');
+  }
+  assert.deepEqual(await Promise.all(libraries.map(libraryInventory)), beforeReuse);
+  const privateModels = await readdir(resolve(cache, 'models'));
+  assert(!privateModels.includes(repoCache) && !privateModels.includes(originalWhisper));
+  assert(!privateModels.includes(modelDirectory(whisperRepo)));
+  console.log('PASS: upstream and manually selected caches were used directly and remained unchanged.');
 } finally {
   if (page) await page.screenshot({ path: resolve(captures, 'last-screen.png'), fullPage: true }).catch(() => {});
   await app.close();

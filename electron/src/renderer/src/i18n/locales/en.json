@@ -4329,6 +4329,14 @@
     "credentials": "Add token",
     "logs": "Open logs"
   },
+  "sharedModelLibrary": {
+    "title": "Shared model library",
+    "automatic": "Detect the library automatically",
+    "choose": "Choose folder…",
+    "reset": "Use automatic detection",
+    "readOnly": "Shared model, read-only",
+    "failed": "Could not change the model library folder."
+  },
   "modelInstall": {
     "queued": "Waiting to start…",
     "downloading": "Downloading…",

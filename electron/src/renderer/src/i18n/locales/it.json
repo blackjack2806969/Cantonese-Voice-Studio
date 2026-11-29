@@ -4331,6 +4331,14 @@
     "credentials": "Aggiungi token",
     "logs": "Apri log"
   },
+  "sharedModelLibrary": {
+    "title": "Libreria di modelli condivisa",
+    "automatic": "Rileva la libreria automaticamente",
+    "choose": "Scegli cartella…",
+    "reset": "Usa il rilevamento automatico",
+    "readOnly": "Modello condiviso, sola lettura",
+    "failed": "Impossibile cambiare la cartella della libreria di modelli."
+  },
   "modelInstall": {
     "queued": "In attesa di avvio…",
     "downloading": "Download in corso…",

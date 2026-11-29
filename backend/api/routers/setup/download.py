@@ -634,7 +634,7 @@ async def install_model(req: InstallModelRequest):
     """Download one HF repo snapshot; progress goes through the shared
     ``/setup/download-stream`` SSE feed."""
     if os.environ.get("VOICESTUDIO_CANTONESE_BUNDLED") == "1":
-        raise HTTPException(status_code=409, detail="Download OmniVoice in Clone.")
+        raise HTTPException(status_code=409, detail="Use Settings → Models to install models in Cantonese Voice Studio.")
     return await start_model_install(req)
 
 

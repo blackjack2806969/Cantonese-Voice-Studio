@@ -301,3 +301,18 @@ physical Mac remains open.
   editable transcript saved with the profile. OmniVoice generated a new WAV
   offline using that profile. Pitch editing and WAV export also passed. Physical
   M1 Ultra testing remains pending.
+
+## v0.4.1 candidate — shared model library
+
+- Settings → Models detects complete compatible Hugging Face snapshots in the
+  original VoiceStudio library and standard caches, and accepts an explicit
+  model library folder. Shared snapshots are opened in place. Only the private
+  Cantonese app cache is a download destination. The bundled runtime and app
+  settings, database, saved voices and history use separate locations.
+- Clone uses the existing local Whisper reference pipeline, preferring
+  compatible shared checkpoints. Cantonese-tuned Whisper small is optional
+  when no compatible local ASR model is installed. The transcript stays editable.
+- The ARM64 verification installs the app from its mounted DMG into
+  `/Applications`, checks bundled runtimes with a fresh home, and exercises
+  offline cloning through a populated original-format model library. It checks
+  the shared trees for changes and captures the mounted Finder window.

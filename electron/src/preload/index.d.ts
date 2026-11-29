@@ -522,6 +522,7 @@ export interface VoiceStudioBridge {
     installOmniVoice?(locale: string): Promise<void>;
     onOmniVoiceDownloadProgress?(cb: (percent: number) => void): () => void;
     installWhisperSmall?(locale: string): Promise<boolean>;
+    chooseModelLibrary?(automatic: boolean): Promise<boolean>;
     onWhisperDownloadProgress?(cb: (percent: number) => void): () => void;
     getStatus(): Promise<BackendStatus>;
     acknowledgeCrash(): Promise<NativeCrashRecord | undefined>;

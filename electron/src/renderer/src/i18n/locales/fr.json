@@ -4331,6 +4331,14 @@
     "credentials": "Ajouter un jeton",
     "logs": "Ouvrir les journaux"
   },
+  "sharedModelLibrary": {
+    "title": "Bibliothèque de modèles partagée",
+    "automatic": "Détecter automatiquement la bibliothèque",
+    "choose": "Choisir un dossier…",
+    "reset": "Utiliser la détection automatique",
+    "readOnly": "Modèle partagé en lecture seule",
+    "failed": "Impossible de modifier le dossier de la bibliothèque de modèles."
+  },
   "modelInstall": {
     "queued": "En attente de démarrage…",
     "downloading": "Téléchargement…",

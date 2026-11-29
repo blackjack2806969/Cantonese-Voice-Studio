@@ -13,13 +13,17 @@ From v0.3.1, the bundle is named **Cantonese Voice Studio.app** and uses the
 Quit the previous build and open the renamed app. The same bundle identifier and
 Application Support directory keep your model cache, voices, settings and takes available.
 
-Install the Apple Silicon app from [GitHub Releases](https://github.com/blackjack2806969/VoiceStudio/releases).
-The DMG includes Python, the upstream OmniVoice engine and local ffmpeg. The
-pitch editor works before model setup.
+Install the Apple Silicon app under `/Applications` from [GitHub Releases](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases).
+The DMG includes its own Python runtime, OmniVoice, local Whisper runtimes and
+ffmpeg. The pitch editor works before model setup.
 
 1. Open **Clone**. The app reuses a complete `k2-fsa/OmniVoice` snapshot in the
-   original VoiceStudio/Hugging Face cache. This includes the default
-   `~/.cache/huggingface/hub` or a configured HF cache.
+   original VoiceStudio or Hugging Face cache. The app checks VoiceStudio's
+   standard model folders and its saved cache location, along with
+   `~/.cache/huggingface/hub`. For another location, select the library folder
+   in **Settings → Models → Shared model library**. Pick the Hugging Face
+   cache or its containing VoiceStudio model folder. You can return to
+   automatic detection from the same screen.
 2. If weights are missing, choose **Download OmniVoice** and confirm the macOS
    prompt. The app uses the upstream pinned downloader and shows progress.
    Allow about 2.4 GB for weights plus download working space. A failed download
@@ -36,9 +40,9 @@ pitch editor works before model setup.
 For an offline Mac, copy the intact Hugging Face `models--k2-fsa--OmniVoice`
 directory from a prepared machine into `~/.cache/huggingface/hub`. Keep its
 `snapshots`, `blobs`, Git revision markers and relative symlinks together.
-The app's own downloads are under `~/Library/Application Support/Cantonese Voice
-Studio/models`. The app stores profiles and takes in its separate `data`
-directory.
+The app reads compatible shared snapshots in place. Downloads go into
+`~/Library/Application Support/Cantonese Voice Studio/models`. Runtime,
+settings, profiles and history stay separate from VoiceStudio.
 
 For source development on ARM64, install Git, Node 22, Bun 1.4.2 and uv 0.12.13.
 Use `bun install --frozen-lockfile` and
@@ -52,10 +56,14 @@ hardware coverage.
 
 1. In **Clone**, import a clean WAV, MP3 or M4A recording of the speaker. Use a
    short reference (roughly 5–15 seconds, one speaker, no music). If no transcript
-   is provided, Clone uses the optional local Cantonese-tuned Whisper small model
-   to transcribe Cantonese and English. Install it under **Settings → Models**
-   after confirming the roughly 1 GB download. Review or edit the transcript
-   before saving the voice. [Whisper checkpoint and licence](https://huggingface.co/alvanlii/whisper-small-cantonese/blob/b03a4e5d482f06858ce10ebbabebabec9f447a0d/README.md)
+   is provided, Clone uses a compatible shared multilingual Whisper model first.
+   **Settings → Models** lists the usable models and their licences. Supported
+   snapshots include Whisper large-v3 and Turbo for MLX or PyTorch, and the
+   catalogue's supported multilingual CTranslate2 large-v3, Turbo, medium and
+   small checkpoints. With no compatible model, you can install the optional
+   Cantonese-tuned Whisper small (~1 GB) from the same screen or type the
+   transcript directly. Review the transcript before saving the voice.
+   [Whisper checkpoint and licence](https://huggingface.co/alvanlii/whisper-small-cantonese/blob/b03a4e5d482f06858ce10ebbabebabec9f447a0d/README.md)
 2. Choose **Cantonese**. Enter colloquial Traditional Chinese,
    for example `聽日開 meeting，記得帶 laptop。`. Adjust speed and generate. If
    transcription is unavailable or misses a word, enter or correct the transcript manually.

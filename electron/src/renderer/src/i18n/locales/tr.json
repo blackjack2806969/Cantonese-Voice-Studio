@@ -4329,6 +4329,14 @@
     "credentials": "Belirteç ekle",
     "logs": "Günlükleri aç"
   },
+  "sharedModelLibrary": {
+    "title": "Paylaşılan model kitaplığı",
+    "automatic": "Kitaplığı otomatik algıla",
+    "choose": "Klasör seç…",
+    "reset": "Otomatik algılamayı kullan",
+    "readOnly": "Paylaşılan model, salt okunur",
+    "failed": "Model kitaplığı klasörü değiştirilemedi."
+  },
   "modelInstall": {
     "queued": "Başlamayı bekliyor…",
     "downloading": "İndiriliyor…",

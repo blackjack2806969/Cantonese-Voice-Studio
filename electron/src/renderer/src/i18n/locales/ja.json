@@ -4329,6 +4329,14 @@
     "credentials": "トークンを追加",
     "logs": "ログを開く"
   },
+  "sharedModelLibrary": {
+    "title": "共有モデルライブラリ",
+    "automatic": "ライブラリを自動検出",
+    "choose": "フォルダを選択…",
+    "reset": "自動検出を使用",
+    "readOnly": "共有モデル（読み取り専用）",
+    "failed": "モデルライブラリのフォルダを変更できませんでした。"
+  },
   "modelInstall": {
     "queued": "開始を待っています…",
     "downloading": "ダウンロード中…",

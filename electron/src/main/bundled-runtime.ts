@@ -1,6 +1,20 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { delimiter, isAbsolute, join, relative, resolve } from 'node:path';
 
+export const CANTONESE_MODEL_LIBRARY_SETTING = 'model-library.json';
+
+export function cantoneseModelLibraryEnv(userData: string, env = process.env): NodeJS.ProcessEnv {
+  let folder: unknown;
+  try {
+    folder = JSON.parse(readFileSync(join(userData, CANTONESE_MODEL_LIBRARY_SETTING), 'utf8'));
+  } catch { /* Use automatic discovery if there is no saved selection. */ }
+  return {
+    VOICESTUDIO_SHARED_MODEL_LIBRARY: typeof folder === 'string' && isAbsolute(folder) ? folder : undefined,
+    VOICESTUDIO_OMNIVOICE_LEGACY_CACHE: env.OMNIVOICE_CACHE_DIR || env.HF_HUB_CACHE || env.HUGGINGFACE_HUB_CACHE || env.HF_HOME,
+    VOICESTUDIO_LEGACY_XDG_CACHE: env.XDG_CACHE_HOME,
+  };
+}
+
 /** A store runtime lives inside the signed app; managed/user runtimes are never a fallback. */
 export function bundledPython(resourcesPath: string): string {
   const root = join(resourcesPath, 'python-runtime');

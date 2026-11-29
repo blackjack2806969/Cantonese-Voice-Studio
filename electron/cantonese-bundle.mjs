@@ -19,7 +19,7 @@ export function packageCantonese(context) {
   if (manifest.arch !== 'arm64') throw new Error('Cantonese runtime must be ARM64');
   const runtime = join(contents, 'Resources', 'python-runtime');
   execFileSync(join(runtime, manifest.python), ['-I', '-B', '-c',
-    'from omnivoice.models.omnivoice import OmniVoice; from transformers import WhisperForConditionalGeneration, WhisperProcessor'], {
+    'from omnivoice.models.omnivoice import OmniVoice; from transformers import WhisperForConditionalGeneration, WhisperProcessor; import faster_whisper, mlx_whisper'], {
     cwd: runtime,
     timeout: 60000,
     stdio: 'inherit',

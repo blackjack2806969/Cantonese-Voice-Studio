@@ -10,15 +10,12 @@ import sysconfig
 async def download(model="omnivoice"):
     from api.routers.setup import download as upstream
     from api.routers.setup.models import installed_snapshot_path
+    from services.cantonese_models import omnivoice_snapshot, whisper_snapshots
     from services.model_catalogue import CANTONESE_REFERENCE_ASR_REPO
-    from services.omnivoice_checkpoint import installed_omnivoice_checkpoint
 
     repo = "k2-fsa/OmniVoice" if model == "omnivoice" else CANTONESE_REFERENCE_ASR_REPO
 
-    def installed():
-        return installed_omnivoice_checkpoint() if model == "omnivoice" else installed_snapshot_path(repo)
-
-    if installed():
+    if (omnivoice_snapshot() if model == "omnivoice" else whisper_snapshots()):
         return
     await upstream.start_model_install(upstream.InstallModelRequest(repo_id=repo), anonymous=True)
     job = upstream._install_tasks_by_repo[repo]
@@ -29,7 +26,7 @@ async def download(model="omnivoice"):
             print(percent, flush=True)
         await asyncio.wait({job}, timeout=1)
     await job
-    if not installed():
+    if not installed_snapshot_path(repo):
         failures = upstream.model_install_status()["jobs"]
         error = failures[0].get("error") if failures else None
         raise SystemExit(error or f"{model} download incomplete.")

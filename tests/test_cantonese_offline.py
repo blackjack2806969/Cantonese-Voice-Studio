@@ -124,3 +124,56 @@ def test_reference_whisper_only_uses_its_complete_local_snapshot(monkeypatch, tm
     recognizer, = asr_backend._discover_reference_candidates()
     assert isinstance(recognizer, asr_backend.PyTorchWhisperBackend)
     assert recognizer._resolved_model_name() == str(snapshot)
+
+
+def test_shared_voice_studio_library_is_read_only_and_preferred(monkeypatch, tmp_path):
+    from api.routers.setup.models import list_models
+    from services.asr_backend import _discover_reference_candidates, backend_model_repos
+    from services.cantonese_models import omnivoice_snapshot, whisper_snapshots
+    from services.model_catalogue import CANTONESE_REFERENCE_ASR_REPO, catalogue_entry
+
+    support = tmp_path / "Library" / "Application Support" / "VoiceStudio"
+    managed = support / "runtime" / "models"
+    private = tmp_path / "private"
+    selected = tmp_path / "manual" / "hub"
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("HF_HUB_CACHE", str(private))
+    monkeypatch.setenv("VOICESTUDIO_CANTONESE_OFFLINE", "1")
+    repo = "Systran/faster-whisper-large-v3"
+
+    def cached(library, key, files):
+        directory = library / f"models--{key.replace('/', '--')}"
+        snapshot = directory / "snapshots" / ("e" * 40)
+        for file in files:
+            dest = snapshot / file
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if dest.suffix in {".bin", ".safetensors"}:
+                blob = directory / "blobs" / file.replace("/", "-")
+                blob.parent.mkdir(exist_ok=True)
+                with blob.open("wb") as output:
+                    output.truncate(5 * 1024 * 1024)
+                dest.symlink_to(os.path.relpath(blob, dest.parent))
+            else:
+                dest.write_text("{}")
+        return snapshot
+
+    fallback = cached(private, CANTONESE_REFERENCE_ASR_REPO, catalogue_entry(CANTONESE_REFERENCE_ASR_REPO)["required_files"])
+    omni = cached(managed, "k2-fsa/OmniVoice", catalogue_entry("k2-fsa/OmniVoice")["required_files"])
+    faster = cached(selected, repo, ["model.bin", "config.json", "tokenizer.json"])
+    assert omnivoice_snapshot() == str(omni)
+    assert whisper_snapshots()[0][2] == str(fallback)
+    monkeypatch.setenv("VOICESTUDIO_SHARED_MODEL_LIBRARY", str(selected.parent))
+
+    def metadata():
+        return {path: (path.lstat().st_size, path.lstat().st_mtime_ns, path.lstat().st_ino)
+                for root in (support, selected) for path in root.rglob('*')}
+
+    original = metadata()
+    assert whisper_snapshots()[0] == (repo, "faster-whisper", str(faster), True)
+    assert backend_model_repos(_discover_reference_candidates()[0]) == [repo]
+    catalogue = list_models()
+    assert catalogue["shared_library"] == str(selected.parent)
+    assert catalogue["models"][1]["shared_read_only"]
+    assert not (private / omni.parent.parent.name).exists()
+    assert not (private / faster.parent.parent.name).exists()
+    assert metadata() == original

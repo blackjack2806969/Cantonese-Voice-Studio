@@ -4329,6 +4329,14 @@
     "credentials": "Token toevoegen",
     "logs": "Logboeken openen"
   },
+  "sharedModelLibrary": {
+    "title": "Gedeelde modelbibliotheek",
+    "automatic": "Bibliotheek automatisch zoeken",
+    "choose": "Map kiezen…",
+    "reset": "Automatische detectie gebruiken",
+    "readOnly": "Gedeeld model, alleen-lezen",
+    "failed": "De map van de modelbibliotheek kon niet worden gewijzigd."
+  },
   "modelInstall": {
     "queued": "Wacht op start…",
     "downloading": "Downloaden…",
