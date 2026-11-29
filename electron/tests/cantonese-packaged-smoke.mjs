@@ -154,7 +154,7 @@ try {
   await page.waitForURL('**/#/settings/general');
   await page.getByRole('heading', { name: 'General', exact: true, level: 1 }).waitFor();
   await page.getByRole('link', { name: 'Models', exact: true }).press('Enter');
-  await page.getByText('VoiceStudio (k2-fsa/OmniVoice, 600+ languages)', { exact: true }).first().waitFor();
+  await page.getByText('Shared model library', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Download OmniVoice', exact: true }).waitFor();
   assert.equal(await page.getByRole('link', { name: /dictation|translation|credentials|network|account/i }).count(), 0);
   await page.screenshot({ path: resolve(captures, 'ui-05-settings.png') });
