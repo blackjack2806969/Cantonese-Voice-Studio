@@ -302,7 +302,7 @@ physical Mac remains open.
   offline using that profile. Pitch editing and WAV export also passed. Physical
   M1 Ultra testing remains pending.
 
-## v0.4.1 candidate — shared model library
+## v0.4.1 — shared model library
 
 - Settings → Models detects complete compatible Hugging Face snapshots in the
   original VoiceStudio library and standard caches, and accepts an explicit
@@ -316,7 +316,15 @@ physical Mac remains open.
   On a recorded code-switching sample, reused Whisper large-v3 Turbo recognised
   Chinese text and the spoken English word while paraphrasing some Cantonese
   wording. Short synthetic references can still be romanised.
-- The ARM64 verification installs the app from its mounted DMG into
-  `/Applications`, checks bundled runtimes with a fresh home, and exercises
-  offline cloning through a populated original-format model library. It checks
-  the shared trees for changes and captures the mounted Finder window.
+- [ARM64 acceptance](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46246604014)
+  passed with the app installed from the DMG into `/Applications`. The app
+  started with a clean home and no development Python on its PATH. It read
+  existing-format OmniVoice and Whisper weights in place, transcribed a
+  recorded bilingual clip without a supplied transcript, and cloned Cantonese
+  speech with external connections blocked. The manual library selection and
+  shared-file inventory checks passed, as did Multiple Takes, History, pitch
+  editing, playback, undo and WAV export.
+- The [v0.4.1 pre-release](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.1)
+  uses the DMG and ZIP from that run. The
+  [mounted Finder screenshot](https://github.com/blackjack2806969/Cantonese-Voice-Studio/blob/main/docs/screenshots/installer-v0.4.1.png)
+  shows the actual installer. Physical M1 Ultra testing remains pending.
