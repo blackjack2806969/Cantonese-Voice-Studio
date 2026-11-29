@@ -279,3 +279,9 @@ physical Mac remains open.
 - The packaged test launches the app from the DMG with a fresh home and a
   system-only PATH. It checks the isolated runtime import, missing-model gate,
   explicit installation, cache reuse and offline synthesis.
+
+- [Clean-install ARM64 CI](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46222953645)
+  passed with no model cache or development Python. It verified the bundled
+  runtime, the model download and Settings progress, cache reuse, offline
+  Cantonese–English synthesis, Multiple Takes and pitch editing. Physical
+  confirmation of the correction is pending.
