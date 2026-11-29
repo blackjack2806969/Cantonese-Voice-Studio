@@ -2927,6 +2927,8 @@
     "pockettts_accepted_toast": "Condições do PocketTTS aceites."
   },
   "engines": {
+    "omnivoice_runtime_unavailable": "O ambiente de execução do OmniVoice não está disponível. Reinstale o Cantonese Voice Studio a partir do DMG.",
+    "omnivoice_ready": "O OmniVoice está instalado e pronto para gerar fala offline.",
     "omnivoice_install": "Download OmniVoice",
     "omnivoice_required": "OmniVoice weights are required for local speech",
     "omnivoice_setup_body": "Connect to download about 2.4 GB of OmniVoice weights. Text and recordings stay on this Mac.",

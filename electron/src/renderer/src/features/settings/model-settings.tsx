@@ -17,8 +17,24 @@ import { AecSettings } from './aec-settings';
 import { DiarisationSettings } from './model-list/diarisation-list';
 import { DictationList } from './model-list/dictation-list';
 import { EngineFamilyList } from './model-list/engine-family-list';
+import { EngineSetupNotice, useEngineSetup } from '@/components/engine-notice';
+import { isCantoneseStudio } from '@/lib/cantonese-studio';
 
 export { DiarisationSettings };
+
+function CantoneseOmniVoiceStatus() {
+  const { t } = useTranslation();
+  const setup = useEngineSetup('clone');
+  return (
+    <SettingsSection icon={CpuIcon} title="OmniVoice">
+      {setup.blocked ? <EngineSetupNotice setup={setup} /> : (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t(setup.omniVoiceStatus === 'ready' ? 'engines.omnivoice_ready' : 'common.loading')}
+        </p>
+      )}
+    </SettingsSection>
+  );
+}
 
 function FamilyIndex() {
   const { t } = useTranslation();
@@ -90,6 +106,9 @@ export function ModelSettings({ family }: { family?: ModelFamily }) {
         </>
       );
     case 'tts':
-      return <EngineFamilyList family="tts" />;
+      return <>
+        {isCantoneseStudio() && <CantoneseOmniVoiceStatus />}
+        <EngineFamilyList family="tts" />
+      </>;
   }
 }

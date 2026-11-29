@@ -1,12 +1,14 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
+import { useStore } from '@tanstack/react-store';
+import { Store } from '@tanstack/store';
 import { LoaderCircleIcon, TriangleAlertIcon, WrenchIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { useTtsReadiness } from '@/hooks/use-tts-readiness';
+import { useTtsReadinessInfo } from '@/hooks/use-tts-readiness';
 import { useModelInstall } from '@/hooks/use-model-install';
 import { InstallProgress } from '@/components/model-install-progress';
 import { apiJson, describeError } from '@/lib/api/client';
@@ -26,6 +28,7 @@ interface ModelRecommendations {
 }
 
 export type EngineSetup = ReturnType<typeof useEngineSetup>;
+const omniVoiceDownload = new Store<number | null>(null);
 
 /**
  * Readiness of text-to-speech for `operation` plus the one-click setup that
@@ -37,8 +40,8 @@ export function useEngineSetup(operation = 'tts') {
   const { t } = useTranslation();
   const client = useQueryClient();
   const [fixing, setFixing] = useState(false);
-  const [downloadPercent, setDownloadPercent] = useState<number | null>(null);
-  const blocker = useTtsReadiness(operation);
+  const downloadPercent = useStore(omniVoiceDownload);
+  const { blocker, omniVoiceStatus } = useTtsReadinessInfo(operation);
   const installOmniVoice = window.voicestudio?.backend?.installOmniVoice;
 
   const refreshReadiness = useCallback(
@@ -108,13 +111,17 @@ export function useEngineSetup(operation = 'tts') {
       toast.success(t('models.started_downloading', { count: 1 }));
   };
   const fix = async () => {
+    if (installOmniVoice && (omniVoiceStatus !== 'model' || omniVoiceDownload.state !== null)) return;
     setFixing(true);
     let unsubscribe: (() => void) | undefined;
     try {
       if (installOmniVoice) {
-        unsubscribe = window.voicestudio?.backend?.onOmniVoiceDownloadProgress?.(setDownloadPercent);
+        omniVoiceDownload.setState(() => 0);
+        unsubscribe = window.voicestudio?.backend?.onOmniVoiceDownloadProgress?.((percent) =>
+          omniVoiceDownload.setState(() => percent),
+        );
         await installOmniVoice(document.documentElement.lang);
-        void refreshReadiness();
+        await refreshReadiness();
         return;
       }
       // Readiness also blocks when the selected engine is available but the
@@ -150,7 +157,7 @@ export function useEngineSetup(operation = 'tts') {
       else repair(`Automatic model setup failed: ${describeError(error)}`);
     } finally {
       unsubscribe?.();
-      setDownloadPercent(null);
+      if (installOmniVoice) omniVoiceDownload.setState(() => null);
       setFixing(false);
     }
   };
@@ -158,8 +165,9 @@ export function useEngineSetup(operation = 'tts') {
   return {
     blocked: blocker === 'engine',
     omnivoice: Boolean(installOmniVoice),
+    omniVoiceStatus,
     downloadPercent,
-    busy: fixing || install.busy,
+    busy: fixing || install.busy || downloadPercent !== null,
     /** A download this setup started or joined, until it ends or is dismissed. */
     install: view && view.stage !== 'ready' && view.stage !== 'cancelled' ? install : null,
     fix,
@@ -209,6 +217,7 @@ export function EngineSetupButton({
   className?: string;
 }) {
   const { t } = useTranslation();
+  if (setup.omnivoice && setup.omniVoiceStatus !== 'model') return null;
   const working = setup.busy || Boolean(setup.install);
   return (
     <Button
@@ -236,7 +245,9 @@ export function EngineSetupStatus({ setup, id }: { setup: EngineSetup; id?: stri
     <div id={id} className="mb-2.5 space-y-2 px-1">
       <p role="status" className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
         <TriangleAlertIcon aria-hidden="true" className="size-3.5 shrink-0 text-warning" />
-        <span className="min-w-0 truncate">{t(setup.omnivoice ? 'engines.omnivoice_required' : 'engines.none_ready_title')}</span>
+        <span className="min-w-0">{t(setup.omniVoiceStatus === 'runtime'
+          ? 'engines.omnivoice_runtime_unavailable'
+          : setup.omnivoice ? 'engines.omnivoice_required' : 'engines.none_ready_title')}</span>
       </p>
       <EngineSetupProgress setup={setup} />
     </div>
@@ -358,6 +369,10 @@ export function EngineSetupNotice({
 }) {
   const { t } = useTranslation();
   if (!setup.blocked) return null;
+  if (setup.omniVoiceStatus === 'runtime') {
+    return <NotReadyNotice compact={compact} className={className}
+      title={t('engines.omnivoice_runtime_unavailable')} />;
+  }
   const action = setup.install || setup.downloadPercent != null ? (
     <EngineSetupProgress
       setup={setup}

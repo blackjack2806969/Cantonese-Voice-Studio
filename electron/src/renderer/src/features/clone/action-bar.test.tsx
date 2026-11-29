@@ -263,6 +263,7 @@ vi.mock('@/hooks/use-engines', () => ({ useEngines: () => ({ activeTts: null }) 
 
 vi.mock('@/hooks/use-tts-readiness', () => ({
   useTtsReadiness: () => (readiness.blocker === 'engine' ? 'engine' : null),
+  useTtsReadinessInfo: () => ({ blocker: readiness.blocker, omniVoiceStatus: null }),
 }));
 vi.mock('@/hooks/use-model-install', () => ({
   useModelInstall: () => ({ view: null, busy: false, start: vi.fn() }),
@@ -285,7 +286,7 @@ describe('ActionBar while text-to-speech is not ready', () => {
   it('drives the setup the page passes in, so a download outlives the notice', () => {
     readiness.blocker = 'engine';
     runtime.isGenerating = false;
-    const setup = { blocked: true, omnivoice: false, downloadPercent: null, busy: false, install: null, fix: vi.fn() };
+    const setup = { blocked: true, omnivoice: false, omniVoiceStatus: null, downloadPercent: null, busy: false, install: null, fix: vi.fn() };
     render(<ActionBar setup={setup} />);
     screen.getByRole('button', { name: 'Set up' }).click();
     expect(setup.fix).toHaveBeenCalled();

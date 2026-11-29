@@ -2,7 +2,10 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({ data: undefined as object | undefined }));
 vi.mock('@/hooks/use-engines', () => ({ useEngines: () => ({ data: state.data }) }));
-vi.mock('@/hooks/use-tts-readiness', () => ({ useTtsReadiness: () => 'not-installed' }));
+vi.mock('@/hooks/use-tts-readiness', () => ({
+  useTtsReadiness: () => 'not-installed',
+  useTtsReadinessInfo: () => ({ blocker: 'not-installed', omniVoiceStatus: null }),
+}));
 vi.mock('@/components/engine-notice', () => ({ EngineNotice: () => null }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('./workflow-run-store', () => ({ readWorkflowRun: async () => null, writeWorkflowRun: vi.fn() }));

@@ -202,11 +202,11 @@ export default {
       to: 'frontend/dist',
       filter: ['**/*'],
     },
-    {
+    ...(cantonese ? [] : [{
       from: '../omnivoice',
       to: 'omnivoice',
       filter: ['**/*', '!**/__pycache__/**', '!**/*.pyc'],
-    },
+    }]),
     { from: '../pyproject.toml', to: 'pyproject.toml' },
     { from: '../uv.lock', to: 'uv.lock' },
     // Wheels for packages PyPI ships only as source; uv.lock points at them (#4253).

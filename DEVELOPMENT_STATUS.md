@@ -1,6 +1,6 @@
 # Cantonese Voice Studio development status
 
-Updated: 2026-11-28. Deadline: 2026-11-30.
+Updated: 2026-11-29. Deadline: 2026-11-30.
 
 ## Baseline
 - Upstream: debpalash/VoiceStudio @ 29ca59dcd, Electron + FastAPI.
@@ -265,4 +265,17 @@ physical Mac remains open.
   contains the DMG and app ZIP.
 - Physical M1 Ultra acceptance still needs an offline install and restart with
   existing data, Cantonese and mixed-language listening checks, and a real save
-  dialog. Release publication requires approval.
+  dialog.
+
+## v0.4.0 OmniVoice installation correction
+
+- A physical Mac installation reported `ModuleNotFoundError: No module named
+  'omnivoice'` and did not offer model setup. The updated installer places the
+  OmniVoice package in the private Python runtime used by the backend and its
+  MPS worker. Runtime import and weight completeness are checked independently.
+- Clone gates synthesis on both checks and offers the existing consent-based
+  downloader when weights are missing. Settings → Models reports status and
+  shares download progress with Clone. Complete existing caches remain usable.
+- The packaged test launches the app from the DMG with a fresh home and a
+  system-only PATH. It checks the isolated runtime import, missing-model gate,
+  explicit installation, cache reuse and offline synthesis.

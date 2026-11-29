@@ -1,14 +1,17 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useTtsReadiness } from './use-tts-readiness';
+import { useTtsReadiness, useTtsReadinessInfo } from './use-tts-readiness';
 
 const state = vi.hoisted(() => ({
   backendStage: 'ready',
+  cantonese: false,
+  modelInstalled: undefined as boolean | undefined,
   localReady: false,
   supportsCloning: true,
   catalogueError: false,
   activeModel: 'k2-fsa/OmniVoice' as string | null,
 }));
+vi.mock('@/lib/cantonese-studio', () => ({ isCantoneseStudio: () => state.cantonese }));
 
 vi.mock('./use-backend-status', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./use-backend-status')>();
@@ -22,6 +25,7 @@ vi.mock('./use-engines', () => ({
       tts: {
         active: 'omnivoice',
         active_model: state.activeModel,
+        model_installed: state.modelInstalled,
         backends: [
           {
             id: 'omnivoice',
@@ -57,6 +61,8 @@ describe('local TTS readiness', () => {
   beforeEach(() => {
     Object.assign(state, {
       backendStage: 'ready',
+      cantonese: false,
+      modelInstalled: undefined,
       localReady: false,
       supportsCloning: true,
       catalogueError: false,
@@ -99,5 +105,16 @@ describe('local TTS readiness', () => {
     state.backendStage = 'crashed';
     state.localReady = true;
     expect(renderHook(() => useTtsReadiness()).result.current).toBe('loading');
+  });
+
+  it.each([
+    [false, true, 'runtime', 'engine'],
+    [true, false, 'model', 'engine'],
+    [true, undefined, 'runtime', 'engine'],
+    [true, true, 'ready', null],
+  ] as const)('gates packaged synthesis with runtime %s and weights %s', (runtime, weights, status, blocker) => {
+    Object.assign(state, { cantonese: true, localReady: runtime, modelInstalled: weights });
+    expect(renderHook(() => useTtsReadinessInfo('clone')).result.current)
+      .toEqual({ blocker, omniVoiceStatus: status });
   });
 });

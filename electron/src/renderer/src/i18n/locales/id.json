@@ -2925,6 +2925,8 @@
     "pockettts_accepted_toast": "Ketentuan PocketTTS diterima."
   },
   "engines": {
+    "omnivoice_runtime_unavailable": "Runtime OmniVoice tidak tersedia. Instal ulang Cantonese Voice Studio dari DMG.",
+    "omnivoice_ready": "OmniVoice sudah terpasang dan siap membuat suara secara luring.",
     "omnivoice_install": "Download OmniVoice",
     "omnivoice_required": "OmniVoice weights are required for local speech",
     "omnivoice_setup_body": "Connect to download about 2.4 GB of OmniVoice weights. Text and recordings stay on this Mac.",

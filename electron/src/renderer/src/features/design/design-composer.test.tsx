@@ -14,7 +14,10 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
-vi.mock('@/hooks/use-tts-readiness', () => ({ useTtsReadiness: () => readiness.blocker }));
+vi.mock('@/hooks/use-tts-readiness', () => ({
+  useTtsReadiness: () => readiness.blocker,
+  useTtsReadinessInfo: () => ({ blocker: readiness.blocker, omniVoiceStatus: null }),
+}));
 vi.mock('@/hooks/use-model-install', () => ({
   useModelInstall: () => ({ view: null, busy: false, start: vi.fn() }),
 }));

@@ -2953,6 +2953,8 @@
     "pockettts_accepted_toast": "Умови PocketTTS прийнято."
   },
   "engines": {
+    "omnivoice_runtime_unavailable": "Середовище виконання OmniVoice недоступне. Перевстановіть Cantonese Voice Studio з файлу DMG.",
+    "omnivoice_ready": "OmniVoice встановлено й готовий до синтезу мовлення без інтернету.",
     "omnivoice_install": "Download OmniVoice",
     "omnivoice_required": "OmniVoice weights are required for local speech",
     "omnivoice_setup_body": "Connect to download about 2.4 GB of OmniVoice weights. Text and recordings stay on this Mac.",

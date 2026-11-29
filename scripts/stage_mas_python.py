@@ -175,8 +175,13 @@ def stage_runtime(base: Path, packages: Path, output: Path, lock: Path, version:
         shutil.copy2(policy, destination_packages / "_voicestudio_bundled_code.py")
         shutil.copy2(policy.with_name("sandbox_bookmarks.py"), destination_packages / "_voicestudio_sandbox_bookmarks.py")
         shutil.copy2(policy.with_name("offline.py"), destination_packages / "_voicestudio_offline.py")
-        customization.write_text(runtime_customization(
-            cantonese=os.environ.get("VOICESTUDIO_CANTONESE_BUILD") == "1"), encoding="utf-8")
+        cantonese = os.environ.get("VOICESTUDIO_CANTONESE_BUILD") == "1"
+        if cantonese:
+            # The sidecar uses this interpreter too. Install the fork's package
+            # locally so it resolves from any cwd, even under Python -I.
+            shutil.copytree(policy.parents[2] / "omnivoice", destination_packages / "omnivoice",
+                            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        customization.write_text(runtime_customization(cantonese=cantonese), encoding="utf-8")
         patches = stage_phonemizer(scratch, destination_packages)
         check_tree(scratch)
         manifest = {

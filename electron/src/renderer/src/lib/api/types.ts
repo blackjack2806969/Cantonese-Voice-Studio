@@ -113,6 +113,7 @@ export interface EngineBackend {
 
 export interface EngineFamilyState {
   active_model?: string | null;
+  model_installed?: boolean;
   backends: EngineBackend[];
   active: string | null;
   env_override?: string | null;

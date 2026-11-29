@@ -17,7 +17,7 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('sonner', () => ({ toast: { success: mock.toast } }));
 vi.mock('@/hooks/use-tts-readiness', () => ({
-  useTtsReadiness: () => 'engine',
+  useTtsReadinessInfo: () => ({ blocker: 'engine', omniVoiceStatus: null }),
 }));
 vi.mock('@/hooks/use-model-install-sync', () => ({
   useModelInstallJobs: () => mock.jobs,

@@ -5,8 +5,10 @@ import {
 import { engineFamilyState, useEngines } from './use-engines';
 import { useBackendStatus } from './use-backend-status';
 import { isBackendReachable } from '@shared/utils/backendStage';
+import { isCantoneseStudio } from '@/lib/cantonese-studio';
 
 export type TtsReadinessBlocker = 'engine' | 'loading' | 'cloning' | null;
+type OmniVoiceStatus = 'checking' | 'runtime' | 'model' | 'ready' | null;
 
 /** Resolve the selected TTS engine and explicit local weights without loading either. */
 export function useTtsReadiness(
@@ -14,8 +16,16 @@ export function useTtsReadiness(
 ): Exclude<TtsReadinessBlocker, 'cloning'>;
 export function useTtsReadiness(operation: string): TtsReadinessBlocker;
 export function useTtsReadiness(operation = 'tts'): TtsReadinessBlocker {
+  return useTtsReadinessInfo(operation).blocker;
+}
+
+export function useTtsReadinessInfo(operation = 'tts'): {
+  blocker: TtsReadinessBlocker;
+  omniVoiceStatus: OmniVoiceStatus;
+} {
   const backend = useBackendStatus();
   const engines = useEngines('tts');
+  const packaged = isCantoneseStudio();
   const tts = engineFamilyState(engines.data, 'tts');
   const activeEngine = tts?.active ?? undefined;
   const activeModelId = tts?.active_model;
@@ -23,16 +33,27 @@ export function useTtsReadiness(operation = 'tts'): TtsReadinessBlocker {
   // this gate must too, or a download finished elsewhere (Settings, another
   // window, the CLI) leaves the "not ready" notice up until a remount.
   const catalogue = useModelCatalogue({
-    enabled: Boolean(activeModelId) && engines.activeTtsReady,
+    enabled: !packaged && Boolean(activeModelId) && engines.activeTtsReady,
     pollWhile: (data) => Boolean(activeModelId) && modelMissing(data, activeModelId),
   });
   // A live-but-busy backend (#2430) is not a loading state: it is mid-job, so
   // the engine answers as soon as that job releases the event loop. Blocking
   // generation here is what left the workspace visible but unusable.
-  if (!isBackendReachable(backend.stage)) return 'loading';
-  if (engines.isLoading) return 'loading';
-  if (engines.isError || !engines.data || !activeEngine) return 'engine';
-  if (!engines.activeTtsReady) return 'engine';
+  if (!isBackendReachable(backend.stage) || engines.isLoading) {
+    if (packaged && ['failed', 'crashed', 'setup_required'].includes(backend.stage))
+      return { blocker: 'engine', omniVoiceStatus: 'runtime' };
+    return { blocker: 'loading', omniVoiceStatus: packaged ? 'checking' : null };
+  }
+  if (packaged) {
+    if (engines.isError || activeEngine !== 'omnivoice' || !engines.activeTtsReady ||
+        typeof tts?.model_installed !== 'boolean')
+      return { blocker: 'engine', omniVoiceStatus: 'runtime' };
+    return tts.model_installed
+      ? { blocker: null, omniVoiceStatus: 'ready' }
+      : { blocker: 'engine', omniVoiceStatus: 'model' };
+  }
+  if (engines.isError || !engines.data || !activeEngine || !engines.activeTtsReady)
+    return { blocker: 'engine', omniVoiceStatus: null };
   const activeBackend = tts?.backends.find((item) => item.id === activeEngine);
   // A preset-only engine (KittenTTS, Supertonic-3) still speaks on the Clone
   // page: it renders the chosen preset voice instead of a cloned one.
@@ -41,9 +62,12 @@ export function useTtsReadiness(operation = 'tts'): TtsReadinessBlocker {
     activeBackend?.supports_cloning === false &&
     !hasPresets(activeBackend)
   )
-    return 'cloning';
-  if (activeModelId && catalogue.isLoading) return 'loading';
-  return activeModelId && (catalogue.isError || modelMissing(catalogue.data, activeModelId)) ? 'engine' : null;
+    return { blocker: 'cloning', omniVoiceStatus: null };
+  if (activeModelId && catalogue.isLoading) return { blocker: 'loading', omniVoiceStatus: null };
+  return {
+    blocker: activeModelId && (catalogue.isError || modelMissing(catalogue.data, activeModelId)) ? 'engine' : null,
+    omniVoiceStatus: null,
+  };
 }
 
 /** The catalogue lists this model and it is not fully on disk. */

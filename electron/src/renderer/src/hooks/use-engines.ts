@@ -59,7 +59,8 @@ export function useEngines(family?: 'tts'): TtsEnginesResult {
     staleTime: ENGINES_STALE_MS,
     enabled: isBackendReachable(status.stage),
     refetchInterval: (query) =>
-      activeTtsReady(query.state.data) ? false : ENGINES_POLL_WHILE_UNREADY_MS,
+      activeTtsReady(query.state.data) && (!packagedTts || query.state.data?.tts.model_installed === true)
+        ? false : ENGINES_POLL_WHILE_UNREADY_MS,
   });
   return {
     data: query.data,

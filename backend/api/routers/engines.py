@@ -63,6 +63,8 @@ def _family_payload(family: str, module):
     # Older MPS preferences point at a valid but deliberately unlisted alias.
     active = _visible_active_backend(family, configured_id)
     model = None
+    cantonese = family == "tts" and os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1"
+    model_installed = None
     if family == "asr":
         model = asr_backend._offline_asr_repo(active)
     elif family == "llm" and active != "off":
@@ -70,7 +72,12 @@ def _family_payload(family: str, module):
         provider = llm_providers.active_provider()
         model = llm_providers.configured_model(provider) if provider else None
     elif family == "tts":
-        if active in {"omnivoice", "omnivoice-subprocess"}:
+        if cantonese:
+            from services.omnivoice_checkpoint import installed_omnivoice_checkpoint
+
+            model = "k2-fsa/OmniVoice"
+            model_installed = installed_omnivoice_checkpoint() is not None
+        elif active in {"omnivoice", "omnivoice-subprocess"}:
             from services.model_manager import resolve_omnivoice_checkpoint
             model = resolve_omnivoice_checkpoint()
         elif active == "mlx-audio":
@@ -82,8 +89,6 @@ def _family_payload(family: str, module):
             instance = getattr(tts_backend, "_active_instance", None)
             if instance is not None and getattr(tts_backend, "_active_instance_id", None) == active:
                 model = instance.model_identity()
-    if family == "tts" and os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1":
-        model = "k2-fsa/OmniVoice"
     backends = public_backends(module.list_backends())
     if family == "tts":
         from services import settings_store
@@ -120,6 +125,7 @@ def _family_payload(family: str, module):
     return {
         "active": active,
         "active_model": model,
+        **({"model_installed": model_installed} if cantonese else {}),
         "env_override": bool(os.environ.get(f"OMNIVOICE_{family.upper()}_BACKEND")),
         "backends": backends,
     }

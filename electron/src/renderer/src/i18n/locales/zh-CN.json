@@ -2921,6 +2921,8 @@
     "sdk_heading": "SDK 代码 · MIT"
   },
   "engines": {
+    "omnivoice_runtime_unavailable": "OmniVoice 运行环境不可用。请通过 DMG 重新安装 Cantonese Voice Studio。",
+    "omnivoice_ready": "OmniVoice 已安装，可以离线生成语音。",
     "omnivoice_install": "Download OmniVoice",
     "omnivoice_required": "OmniVoice weights are required for local speech",
     "omnivoice_setup_body": "Connect to download about 2.4 GB of OmniVoice weights. Text and recordings stay on this Mac.",

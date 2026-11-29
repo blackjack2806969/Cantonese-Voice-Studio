@@ -2925,6 +2925,8 @@
     "pockettts_accepted_toast": "已接受 PocketTTS 條件。"
   },
   "engines": {
+    "omnivoice_runtime_unavailable": "OmniVoice 執行環境無法使用。請用 DMG 重新安裝 Cantonese Voice Studio。",
+    "omnivoice_ready": "OmniVoice 已安裝，可以離線生成語音。",
     "omnivoice_install": "下載 OmniVoice",
     "omnivoice_required": "本機語音合成需要 OmniVoice 模型",
     "omnivoice_setup_body": "連線下載約 2.4 GB 的 OmniVoice 模型權重。文字和錄音留在這部 Mac。",

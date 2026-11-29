@@ -2066,6 +2066,13 @@ async def generate_speech(
                 "See GET /engines/tts for the list of valid engine ids."
             ),
         )
+    if os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1":
+        from services.omnivoice_checkpoint import installed_omnivoice_checkpoint
+
+        if not backend_cls.is_available()[0]:
+            raise HTTPException(503, "OmniVoice runtime unavailable. Reinstall Cantonese Voice Studio from the DMG.")
+        if not installed_omnivoice_checkpoint():
+            raise HTTPException(503, "OmniVoice weights are missing or incomplete. Use Download OmniVoice in Clone or Settings.")
     if num_step is None:
         num_step = sampling_defaults.get("num_step", 16)
     if postprocess_output is None:

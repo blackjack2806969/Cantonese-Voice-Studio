@@ -1,18 +1,33 @@
 import { _electron as electron } from 'playwright';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, readFile, rename, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, realpath, rename, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { exerciseToneEditor } from './cantonese-tone-flow.mjs';
 import { CANTONESE_PRODUCT_NAME, CANTONESE_VERSION } from '../../config/app-config.mjs';
 
 const captures = resolve('artifacts/cantonese/packaged');
 await mkdir(captures, { recursive: true });
 const data = await mkdtemp(resolve(tmpdir(), 'cantonese-packaged-'));
+const cleanHome = await mkdtemp(resolve(tmpdir(), 'cantonese-home-'));
+const cleanEnv = {
+  HOME: cleanHome, CFFIXED_USER_HOME: cleanHome, PATH: '/usr/bin:/bin:/usr/sbin:/sbin',
+  LANG: 'en_US.UTF-8',
+};
 const executablePath = process.env.CANTONESE_SMOKE_EXECUTABLE ??
   resolve('electron/release/mac-arm64', `${CANTONESE_PRODUCT_NAME}.app/Contents/MacOS/cantonese-offline`);
 const contents = resolve(dirname(executablePath), '..');
+const runtime = join(contents, 'Resources', 'python-runtime');
+const manifest = JSON.parse(await readFile(join(runtime, 'manifest.json'), 'utf8'));
+execFileSync(join(runtime, manifest.python), ['-I', '-B', '-c', `
+import os, sys
+from pathlib import Path
+from omnivoice.models import omnivoice
+assert Path(omnivoice.__file__).resolve().is_relative_to(Path(sys.prefix).resolve())
+assert os.environ['HF_HUB_OFFLINE'] == '1'
+`], { cwd: data, env: cleanEnv, timeout: 60000, stdio: 'inherit' });
+console.log('PASS: isolated bundled Python imports OmniVoice without a checkout, user Python or weights.');
 const plist = JSON.parse(execFileSync('/usr/bin/plutil', ['-convert', 'json', '-o', '-', join(contents, 'Info.plist')], { encoding: 'utf8' }));
 assert.equal(plist.CFBundleIdentifier, 'com.voicestudio.desktop');
 assert.equal(plist.CFBundleName, CANTONESE_PRODUCT_NAME);
@@ -54,8 +69,8 @@ const launch = () => electron.launch({
   executablePath,
   chromiumSandbox: true,
   acceptDownloads: true,
-  env: { ...process.env, OMNIVOICE_DATA_DIR: data, OMNIVOICE_PORT: '3920', OMNIVOICE_PRELOAD_TTS_ASR: '0',
-    OMNIVOICE_PRELOAD_CAPTURE_ASR: '0', OMNIVOICE_PRELOAD_WATERMARK: '0' },
+  cwd: data,
+  env: cleanEnv,
   timeout: 60000,
 });
 let app = await launch();
@@ -78,6 +93,9 @@ try {
   assert.equal(identity.menu, CANTONESE_PRODUCT_NAME);
   assert.equal(identity.about, true);
   assert.equal(identity.userData, join(identity.appData, 'Cantonese Voice Studio'));
+  assert((await realpath(identity.userData)).startsWith(`${await realpath(cleanHome)}/`),
+    'The installer test must use isolated Application Support');
+  await assert.rejects(stat(join(identity.userData, 'models', 'models--k2-fsa--OmniVoice')), { code: 'ENOENT' });
   console.log(`PASS: Finder branding, Dock icon, menu and window title match v${CANTONESE_VERSION}; bundle ID, user data and licence notices retained.`);
   assert.equal(await app.evaluate(({ app }) => app.commandLine.hasSwitch('no-sandbox')), false);
   const window = await app.browserWindow(page);
@@ -122,12 +140,17 @@ try {
   await page.getByRole('heading', { name: 'General', exact: true, level: 1 }).waitFor();
   await page.getByRole('link', { name: 'Models', exact: true }).press('Enter');
   await page.getByText('VoiceStudio (k2-fsa/OmniVoice, 600+ languages)', { exact: true }).first().waitFor();
+  await page.getByRole('button', { name: 'Download OmniVoice', exact: true }).waitFor();
   assert.equal(await page.getByRole('link', { name: /dictation|translation|credentials|network|account/i }).count(), 0);
   await page.screenshot({ path: resolve(captures, 'ui-05-settings.png') });
   await page.goto('app://voicestudio/#/dub');
   await page.waitForURL('**/#/clone');
   const install = page.getByRole('button', { name: 'Download OmniVoice', exact: true });
   await install.waitFor();
+  await page.getByRole('main').getByRole('button', { name: 'Demo Voice', exact: true }).click();
+  await page.locator('[data-clone-script]').fill('你好，聽日見。See you tomorrow.');
+  await install.waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Synthesize audio', exact: true }).count(), 0);
   const empty = await page.evaluate(async () => {
     const [tts, catalogue] = await Promise.all(['/api/engines/tts', '/api/models'].map(async path => {
       const response = await fetch(path, { signal: AbortSignal.timeout(15_000) }).catch(error => {
@@ -136,13 +159,22 @@ try {
       if (!response.ok) throw new Error(`${path}: ${response.status}`);
       return response.json();
     }));
-    return { engine: tts.active, ready: tts.backends[0].available, engines: tts.backends.map(item => item.id), models: catalogue.models };
+    return { engine: tts.active, runtime: tts.backends[0].available, weights: tts.model_installed,
+      engines: tts.backends.map(item => item.id), models: catalogue.models };
   });
-  assert.deepEqual([empty.engine, empty.ready], ['omnivoice', true]);
+  assert.deepEqual([empty.engine, empty.runtime, empty.weights], ['omnivoice', true, false]);
   assert.deepEqual(empty.engines, ['omnivoice']);
   assert.deepEqual(empty.models.map(item => item.repo_id), ['k2-fsa/OmniVoice']);
   assert.equal(empty.models[0].installed, false);
   assert.equal(empty.models[0].license_info.license_category, 'noncommercial');
+  const blocked = await page.evaluate(async () => {
+    const body = new FormData();
+    body.set('text', 'Missing model check');
+    const result = await fetch('/api/generate', { method: 'POST', body });
+    return { status: result.status, detail: (await result.json()).detail };
+  });
+  assert.equal(blocked.status, 503);
+  assert.match(blocked.detail, /weights are missing/);
   await page.screenshot({ path: resolve(captures, 'clone-no-model.png') });
   console.log('PASS: packaged Clone opens without weights and shows the download action.');
 
@@ -157,6 +189,10 @@ try {
   await install.click();
   const downloadFailed = page.getByText('OmniVoice download failed.', { exact: false });
   await page.getByText(/Preparing OmniVoice download|Downloading OmniVoice/).first().waitFor();
+  await navigation(page).getByRole('link', { name: 'Settings', exact: true }).press('Enter');
+  await page.getByRole('link', { name: 'Models', exact: true }).press('Enter');
+  await page.getByText(/Preparing OmniVoice download|Downloading OmniVoice/).first().waitFor();
+  await page.screenshot({ path: resolve(captures, 'settings-omnivoice-download.png') });
   await pollUntil(async () => {
     assert.equal(await downloadFailed.isVisible(), false, 'OmniVoice download from the packaged app failed');
     return page.evaluate(async () => {
@@ -170,11 +206,14 @@ try {
       }
     });
   }, 46 * 60 * 1000, 'OmniVoice weights never became available');
+  await page.getByText('OmniVoice is installed and ready for offline speech.', { exact: true }).waitFor();
+  await page.screenshot({ path: resolve(captures, 'settings-omnivoice-installed.png') });
+  await navigation(page).getByRole('link', { name: 'Clone', exact: true }).press('Enter');
   console.log('PASS: local backend recognizes the installed OmniVoice weights.');
   await page.screenshot({ path: resolve(captures, 'clone-installed.png') });
   const cache = await app.evaluate(({ app }) => app.getPath('userData'));
   await app.close();
-  const legacyHub = resolve(homedir(), '.cache/huggingface/hub');
+  const legacyHub = resolve(cleanHome, '.cache/huggingface/hub');
   await mkdir(legacyHub, { recursive: true });
   const repoCache = 'models--k2-fsa--OmniVoice';
   await rename(resolve(cache, 'models', repoCache), resolve(legacyHub, repoCache));
@@ -195,7 +234,8 @@ try {
   await licence.getByRole('button', { name: 'Withdraw acceptance' }).waitFor();
   await licence.getByRole('button', { name: 'Close', exact: true }).click();
   await licence.waitFor({ state: 'hidden' });
-  await page.getByRole('main').getByRole('button', { name: 'Demo Voice', exact: true }).click();
+  await page.getByRole('button', { name: 'Change voice', exact: true })
+    .getByText('Demo Voice', { exact: true }).waitFor();
   await page.locator('[data-clone-script]').fill('你好，聽日見。See you tomorrow.');
   const synthesize = page.getByRole('button', { name: 'Synthesize audio', exact: true });
   await pollUntil(async () => (await synthesize.count()) > 0 && await synthesize.isEnabled(),

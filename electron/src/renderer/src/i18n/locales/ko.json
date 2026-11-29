@@ -2925,6 +2925,8 @@
     "title": "Supertonic-3 — 라이선스 동의"
   },
   "engines": {
+    "omnivoice_runtime_unavailable": "OmniVoice 실행 환경을 사용할 수 없습니다. DMG에서 Cantonese Voice Studio를 다시 설치하세요.",
+    "omnivoice_ready": "OmniVoice가 설치되어 오프라인으로 음성을 생성할 수 있습니다.",
     "omnivoice_install": "Download OmniVoice",
     "omnivoice_required": "OmniVoice weights are required for local speech",
     "omnivoice_setup_body": "Connect to download about 2.4 GB of OmniVoice weights. Text and recordings stay on this Mac.",
