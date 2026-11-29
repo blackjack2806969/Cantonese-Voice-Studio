@@ -4,7 +4,7 @@ These snapshots contain the application source and build instructions for the co
 
 | Build | Complete corresponding source |
 | --- | --- |
-| [v0.4.0](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.0) | [Source tree and build files](https://github.com/blackjack2806969/Cantonese-Voice-Studio/tree/bd8287a53045e7ae51b293c68437be8d9ac8173d) |
+| [v0.4.0](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.0) | [Source tree and build files](https://github.com/blackjack2806969/Cantonese-Voice-Studio/tree/bd8287a53045e7ae51b293c68437be8d9ac8173d) · [Corrected DMG layout source](https://github.com/blackjack2806969/Cantonese-Voice-Studio/tree/4aabe6da33a1bb963c7d6e73b8fce8c9996c8696) · [Mounted Finder screenshot](screenshots/installer-v0.4.0.png) |
 | [v0.3.1](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.3.1) | [Source tree and build files](https://github.com/blackjack2806969/Cantonese-Voice-Studio/tree/ecd042cf826a5da108318442afc3f4880f6b6f61) |
 | v0.3.0 | [Source tree and build files](https://github.com/blackjack2806969/Cantonese-Voice-Studio/tree/f2cbaa00b72af2df3fc6dd00ec16f31d124de6a0) |
 | v0.2.0 | [Source tree and build files](https://github.com/blackjack2806969/Cantonese-Voice-Studio/tree/aa9624c1e64f7db4e1d5419ff8c0eb5bc14bda49) |
