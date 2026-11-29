@@ -36,7 +36,7 @@ Multiple takes give you more choices; they do not guarantee better pronunciation
 >
 > **Avoid:** If `開會` sounds wrong, do not generate `開會` on its own and splice it into the original recording. Isolated words may have different rhythm and intonation.
 >
-> **To correct it:** If only the tone of `會` is wrong, select that syllable in the Pitch Editor and adjust its tone. If the pronunciation itself is wrong, regenerate the entire sentence (optionally with Multiple Takes), compare the results and choose the best take.
+> **To correct it:** Regenerate the sentence using Multiple Takes, compare the results, and choose the take with the most natural pronunciation and tone. The Pitch Editor can be used for minor tonal adjustments, but its effectiveness may vary and it is not recommended as the primary method for correcting pronunciation errors.
 
 ## Screenshots
 
