@@ -16,6 +16,8 @@ final class DropTarget: NSView {
         return .copy
     }
 
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { .copy }
+
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         guard let urls = sender.draggingPasteboard.readObjects(
             forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]
@@ -43,6 +45,9 @@ if args[1] == "send" {
     usleep(150_000)
     post(.leftMouseDown, start)
     usleep(120_000)
+    let offset = end.x < start.x ? -10.0 : 10.0
+    post(.leftMouseDragged, CGPoint(x: start.x + offset, y: start.y))
+    usleep(550_000)
     for step in 1...30 {
         let fraction = CGFloat(step) / 30
         post(.leftMouseDragged, CGPoint(
@@ -51,7 +56,7 @@ if args[1] == "send" {
         ))
         usleep(30_000)
     }
-    usleep(350_000)
+    usleep(850_000)
     post(.leftMouseUp, end)
 } else {
     let app = NSApplication.shared
@@ -62,7 +67,7 @@ if args[1] == "send" {
     let rect = NSRect(x: area.minX + 16, y: area.minY + 16, width: 150, height: 100)
     let window = NSWindow(contentRect: rect, styleMask: [.titled], backing: .buffered, defer: false)
     window.title = "Native WAV drop test"
-    window.level = .floating
+    window.level = .statusBar
     window.contentView = DropTarget(destination: destination)
     window.orderFrontRegardless()
     try "\(rect.midX) \(screen.frame.maxY - rect.midY)".write(

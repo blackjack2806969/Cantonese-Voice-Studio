@@ -107,14 +107,20 @@ async function verifyNativeDrag(handle, expected) {
     await handle.and(page.locator('[draggable="true"]')).waitFor();
     const source = await handle.boundingBox();
     assert(source, 'The WAV drag handle is hidden');
-    execFileSync(nativeDragTool, ['send', bounds.x + source.x + source.width / 2,
-      bounds.y + source.y + source.height / 2, ...coordinates.trim().split(' ')].map(String),
-      { timeout: 10000, stdio: 'inherit' });
-    const file = await pollUntil(() => readFile(join(destination, 'received'), 'utf8').catch(() => null),
-      12000, 'The AppKit drop target did not receive a native file URL');
+    // Leave a tick for AppKit to enter its drag session before moving off the handle.
+    const gesture = [bounds.x + source.x + source.width / 2,
+      bounds.y + source.y + source.height / 2, ...coordinates.trim().split(' ')].map(String);
+    let file;
+    for (let attempt = 0; !file && attempt < 2; attempt++) {
+      execFileSync(nativeDragTool, ['send', ...gesture], { timeout: 10000, stdio: 'inherit' });
+      file = await pollUntil(() => readFile(join(destination, 'received'), 'utf8').catch(() => null),
+        6000, 'The AppKit drop target did not receive a native file URL').catch(() => null);
+    }
+    assert(file, `The AppKit drop target did not receive a native file URL at ${gesture.join(', ')}`);
     assert.match(file, /\/Drag Exports\/[^/]+\.wav$/);
     assert.deepEqual(await readFile(file), expected, 'Native drag must export the exact existing WAV bytes');
     dragExports.set(file, expected);
+    console.log(`PASS: AppKit received unchanged native WAV ${file.split('/').at(-1)}.`);
     return file;
   } finally {
     receiver.kill();
