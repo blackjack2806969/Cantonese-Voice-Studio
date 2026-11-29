@@ -99,7 +99,7 @@ def test_omnivoice_reuses_original_hub_snapshot_only_when_complete(monkeypatch, 
 
 
 def test_reference_whisper_only_uses_its_complete_local_snapshot(monkeypatch, tmp_path):
-    from services import asr_backend
+    from services import asr_backend, tts_backend
     from services.hf_revisions import revision_for
     from services.model_catalogue import CANTONESE_REFERENCE_ASR_REPO, catalogue_entry
 
@@ -114,11 +114,13 @@ def test_reference_whisper_only_uses_its_complete_local_snapshot(monkeypatch, tm
     assert not asr_backend.reference_asr_installed()
     assert asr_backend._discover_reference_candidates() == []
     assert asr_backend._installed_reference_fallbacks([]) == []
+    assert tts_backend._reference_asr_identity() == "none"
 
     for name in catalogue_entry(repo)["required_files"]:
         if name != "model.safetensors":
             (snapshot / name).write_text("config")
     assert asr_backend.reference_asr_installed()
+    assert tts_backend._reference_asr_identity() == str(snapshot)
     recognizer, = asr_backend._discover_reference_candidates()
     assert isinstance(recognizer, asr_backend.PyTorchWhisperBackend)
     assert recognizer._resolved_model_name() == str(snapshot)

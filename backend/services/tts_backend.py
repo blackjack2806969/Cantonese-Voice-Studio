@@ -1150,6 +1150,9 @@ def _reference_asr_identity() -> str:
     try:
         from services import asr_backend as ab
 
+        if os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1":
+            return ab.cantonese_reference_asr_snapshot() or "none"
+
         parts = []
         if ab.asr_model_missing_error() is None:
             backend = ab.active_backend_id()
