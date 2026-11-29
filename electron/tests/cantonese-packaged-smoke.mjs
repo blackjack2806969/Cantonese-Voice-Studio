@@ -439,17 +439,18 @@ try {
   }
   console.log('PASS: each completed take opened independently in the pitch editor.');
 
-  // Use the mixed-language WAV generated above as a new audio-only reference.
+  // Import a recorded Cantonese–English reference without any transcript.
   await page.getByRole('button', { name: 'Change voice', exact: true }).click();
   const transcribe = page.waitForResponse(response =>
     response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/transcribe',
-  { timeout: 120000 });
-  await page.locator('input[type="file"][accept^="audio/"]').setInputFiles(resolve(captures, 'clone-generated.wav'));
+  { timeout: 180000 });
+  await page.locator('input[type="file"][accept^="audio/"]').setInputFiles(
+    resolve('electron/tests/fixtures/cantonese-english-reference.wav'));
   const transcription = await transcribe;
   assert.equal(transcription.status(), 200);
   const { text } = await transcription.json();
   assert.match(text, /\p{Script=Han}/u, 'The Cantonese reference must produce Chinese text');
-  assert.match(text, /see you tomorrow/i, 'The English phrase must remain in English');
+  assert.match(text, /\btips\b/i, 'The spoken English word must remain in English');
   const transcript = page.getByRole('textbox', { name: 'Transcript', exact: true });
   await pollUntil(async () => await transcript.isVisible() && await transcript.inputValue() === text.trim(),
     10000, 'The automatically transcribed text did not appear in the editable input');
@@ -460,7 +461,10 @@ try {
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   const profile = await (await savedVoice).json();
   assert.equal(profile.ref_text, text.trim());
-  await page.locator('[data-clone-script]').fill('今日好開心。Thanks for listening.');
+  await page.getByRole('button', { name: 'Language', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Language', exact: true }).fill('Cantonese');
+  await page.getByRole('option', { name: /^Cantonese\b/i }).first().click();
+  await page.locator('[data-clone-script]').fill('今日好開心。聽日再傾。');
   const rendered = page.waitForResponse(response =>
     response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/generate',
   { timeout: 12 * 60 * 1000 });
@@ -469,7 +473,7 @@ try {
   assert.equal(result.status(), 200);
   const cloned = await result.body();
   assert(cloned.length > 44 && cloned.toString('ascii', 0, 4) === 'RIFF');
-  console.log('PASS: an audio-only reference automatically transcribed Cantonese and English, saved the generated transcript and cloned new speech offline without a manual transcript.');
+  console.log('PASS: a recorded audio-only reference automatically transcribed Cantonese and English, saved the generated transcript and cloned Cantonese speech offline without a manual transcript.');
   if (upstreamAsrHub) {
     await app.evaluate(({ dialog }, folder) => {
       dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] });

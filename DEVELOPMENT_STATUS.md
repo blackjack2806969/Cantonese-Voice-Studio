@@ -312,6 +312,10 @@ physical Mac remains open.
 - Clone uses the existing local Whisper reference pipeline, preferring
   compatible shared checkpoints. Cantonese-tuned Whisper small is optional
   when no compatible local ASR model is installed. The transcript stays editable.
+- General multilingual Whisper checkpoints receive a Cantonese language hint.
+  On a recorded code-switching sample, reused Whisper large-v3 Turbo recognised
+  Chinese text and the spoken English word while paraphrasing some Cantonese
+  wording. Short synthetic references can still be romanised.
 - The ARM64 verification installs the app from its mounted DMG into
   `/Applications`, checks bundled runtimes with a fresh home, and exercises
   offline cloning through a populated original-format model library. It checks

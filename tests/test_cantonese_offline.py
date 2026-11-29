@@ -128,7 +128,7 @@ def test_reference_whisper_only_uses_its_complete_local_snapshot(monkeypatch, tm
 
 def test_shared_voice_studio_library_is_read_only_and_preferred(monkeypatch, tmp_path):
     from api.routers.setup.models import list_models
-    from services.asr_backend import _discover_reference_candidates, backend_model_repos
+    from services.asr_backend import FasterWhisperBackend, _discover_reference_candidates, backend_model_repos, transcribe_reference
     from services.cantonese_models import omnivoice_snapshot, whisper_snapshots
     from services.model_catalogue import CANTONESE_REFERENCE_ASR_REPO, catalogue_entry
 
@@ -171,6 +171,13 @@ def test_shared_voice_studio_library_is_read_only_and_preferred(monkeypatch, tmp
     original = metadata()
     assert whisper_snapshots()[0] == (repo, "faster-whisper", str(faster), True)
     assert backend_model_repos(_discover_reference_candidates()[0]) == [repo]
+
+    def transcribe(self, path, *, language=None, word_timestamps=True):
+        assert language == "yue" and not word_timestamps
+        return {"text": "你好。See you tomorrow."}
+
+    monkeypatch.setattr(FasterWhisperBackend, "transcribe", transcribe)
+    assert transcribe_reference(str(tmp_path / "reference.wav")) == "你好。See you tomorrow."
     catalogue = list_models()
     assert catalogue["shared_library"] == str(selected.parent)
     assert catalogue["models"][1]["shared_read_only"]
