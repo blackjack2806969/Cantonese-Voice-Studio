@@ -295,6 +295,9 @@ physical Mac remains open.
 - Stock Whisper small replaced the Cantonese words with phonetic Latin text
   in the mixed-language sample. The selected checkpoint preserved both scripts
   in the local test, with a Cantonese recognition error that can be edited.
-- Packaged ARM64 validation covers installing the optional model, importing the
-  mixed audio without a transcript, automatic transcription, profile save and
-  offline synthesis using that profile.
+- [Clean-install ARM64 CI](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46232506143)
+  passed the complete flow in the app installed from the DMG. Settings installed
+  Whisper, Clone imported a mixed-language WAV with no transcript, and the
+  editable transcript saved with the profile. OmniVoice generated a new WAV
+  offline using that profile. Pitch editing and WAV export also passed. Physical
+  M1 Ultra testing remains pending.
