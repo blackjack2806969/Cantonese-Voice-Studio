@@ -64,7 +64,9 @@ if args[1] == "send" {
     let destination = URL(fileURLWithPath: args[2], isDirectory: true)
     let screen = NSScreen.screens[0]
     let area = screen.visibleFrame
-    let rect = NSRect(x: area.minX + 16, y: area.minY + 16, width: 150, height: 100)
+    let sourceX = CGFloat(Double(args[3])!)
+    let left = sourceX < area.midX ? area.maxX - 166 : area.minX + 16
+    let rect = NSRect(x: left, y: area.minY + 16, width: 150, height: 100)
     let window = NSWindow(contentRect: rect, styleMask: [.titled], backing: .buffered, defer: false)
     window.title = "Native WAV drop test"
     window.level = .statusBar

@@ -94,22 +94,22 @@ execFileSync('/usr/bin/swiftc', ['electron/tests/cantonese-native-drag.swift', '
 const dragExports = new Map();
 async function verifyNativeDrag(handle, expected) {
   const destination = await mkdtemp(join(data, 'receiver-'));
-  const receiver = spawn(nativeDragTool, ['receive', destination], { stdio: 'inherit' });
+  const bounds = await app.evaluate(({ BrowserWindow }) => {
+    const window = BrowserWindow.getAllWindows().find(win => win.isVisible());
+    window.focus();
+    return window.getContentBounds();
+  });
+  await handle.hover();
+  await handle.and(page.locator('[draggable="true"]')).waitFor();
+  const source = await handle.boundingBox();
+  assert(source, 'The WAV drag handle is hidden');
+  const x = bounds.x + source.x + source.width / 2;
+  const y = bounds.y + source.y + source.height / 2;
+  const receiver = spawn(nativeDragTool, ['receive', destination, String(x)], { stdio: 'inherit' });
   try {
     const coordinates = await pollUntil(() => readFile(join(destination, 'ready'), 'utf8').catch(() => null),
       15000, 'The native drop target did not open');
-    const bounds = await app.evaluate(({ BrowserWindow }) => {
-      const window = BrowserWindow.getAllWindows().find(win => win.isVisible());
-      window.focus();
-      return window.getContentBounds();
-    });
-    await handle.hover();
-    await handle.and(page.locator('[draggable="true"]')).waitFor();
-    const source = await handle.boundingBox();
-    assert(source, 'The WAV drag handle is hidden');
-    // Leave a tick for AppKit to enter its drag session before moving off the handle.
-    const gesture = [bounds.x + source.x + source.width / 2,
-      bounds.y + source.y + source.height / 2, ...coordinates.trim().split(' ')].map(String);
+    const gesture = [x, y, ...coordinates.trim().split(' ')].map(String);
     let file;
     for (let attempt = 0; !file && attempt < 2; attempt++) {
       execFileSync(nativeDragTool, ['send', ...gesture], { timeout: 10000, stdio: 'inherit' });
