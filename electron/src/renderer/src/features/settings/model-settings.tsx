@@ -1,4 +1,4 @@
-import { ChevronRightIcon, CpuIcon } from 'lucide-react';
+import { ChevronRightIcon, CpuIcon, MicIcon } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { buttonVariants } from '@/components/ui/button';
@@ -18,6 +18,7 @@ import { DiarisationSettings } from './model-list/diarisation-list';
 import { DictationList } from './model-list/dictation-list';
 import { EngineFamilyList } from './model-list/engine-family-list';
 import { EngineSetupNotice, useEngineSetup } from '@/components/engine-notice';
+import { CantoneseWhisperSetup } from '@/components/cantonese-whisper-setup';
 import { isCantoneseStudio } from '@/lib/cantonese-studio';
 
 export { DiarisationSettings };
@@ -109,6 +110,9 @@ export function ModelSettings({ family }: { family?: ModelFamily }) {
       return <>
         {isCantoneseStudio() && <CantoneseOmniVoiceStatus />}
         <EngineFamilyList family="tts" />
+        {isCantoneseStudio() && <SettingsSection icon={MicIcon} title="Whisper small">
+          <CantoneseWhisperSetup />
+        </SettingsSection>}
       </>;
   }
 }

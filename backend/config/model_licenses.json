@@ -578,6 +578,25 @@
       }
     },
     {
+      "id": "alvanlii/whisper-small-cantonese",
+      "license": "apache-2.0",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "alvanlii — Cantonese fine-tune of OpenAI Whisper small",
+      "source_url": "https://huggingface.co/alvanlii/whisper-small-cantonese",
+      "evidence_url": "https://huggingface.co/alvanlii/whisper-small-cantonese/blob/b03a4e5d482f06858ce10ebbabebabec9f447a0d/README.md",
+      "revision": "b03a4e5d482f06858ce10ebbabebabec9f447a0d",
+      "engines": ["pytorch-whisper"],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional Cantonese reference transcription weights. Apache-2.0 is the model card's declared licence.",
+      "runtime_revision": "b03a4e5d482f06858ce10ebbabebabec9f447a0d",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown"
+    },
+    {
       "id": "Systran/faster-whisper-small",
       "license": "mit",
       "commercial_use": false,

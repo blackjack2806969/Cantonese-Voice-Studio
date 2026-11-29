@@ -118,6 +118,8 @@ const bridge: VoiceStudioBridge = {
     ...(process.env.VOICESTUDIO_CANTONESE_BUNDLED === '1' ? {
       installOmniVoice: (locale: string) => ipcRenderer.invoke('omnivoice:install', locale) as Promise<void>,
       onOmniVoiceDownloadProgress: (cb: (percent: number) => void) => subscribe('omnivoice:download-progress', cb),
+      installWhisperSmall: (locale: string) => ipcRenderer.invoke('whisper-small:install', locale) as Promise<boolean>,
+      onWhisperDownloadProgress: (cb: (percent: number) => void) => subscribe('whisper-small:download-progress', cb),
     } : {}),
     getStatus: () => ipcRenderer.invoke('backend:getStatus') as Promise<BackendStatus>,
     acknowledgeCrash: () => ipcRenderer.invoke('backend:acknowledgeCrash'),

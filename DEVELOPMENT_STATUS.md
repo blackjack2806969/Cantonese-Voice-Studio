@@ -285,3 +285,16 @@ physical Mac remains open.
   runtime, the model download and Settings progress, cache reuse, offline
   Cantonese–English synthesis, Multiple Takes and pitch editing. Physical
   confirmation of the correction is pending.
+
+## Optional local reference transcription
+
+- Clone uses the upstream PyTorch Whisper reference path with a pinned
+  Cantonese-tuned Whisper small checkpoint. Settings → Models offers the
+  explicit download. The backend opens complete local snapshots and the
+  transcript remains editable. OmniVoice remains the only TTS engine.
+- Stock Whisper small replaced the Cantonese words with phonetic Latin text
+  in the mixed-language sample. The selected checkpoint preserved both scripts
+  in the local test, with a Cantonese recognition error that can be edited.
+- Packaged ARM64 validation covers installing the optional model, importing the
+  mixed audio without a transcript, automatic transcription, profile save and
+  offline synthesis using that profile.

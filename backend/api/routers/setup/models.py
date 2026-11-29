@@ -568,20 +568,24 @@ def list_models():
     """
     if os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1":
         from services.omnivoice_checkpoint import installed_omnivoice_checkpoint
+        from services.model_catalogue import CANTONESE_REFERENCE_ASR_REPO
 
         repo = "k2-fsa/OmniVoice"
-        model = next(item for item in KNOWN_MODELS if item["repo_id"] == repo)
+        installed = {
+            repo: installed_omnivoice_checkpoint() is not None,
+            CANTONESE_REFERENCE_ASR_REPO: installed_snapshot_path(CANTONESE_REFERENCE_ASR_REPO) is not None,
+        }
         return {
             "target": "local",
             "models": [{
-                **model,
-                "installed": installed_omnivoice_checkpoint() is not None,
+                **next(item for item in KNOWN_MODELS if item["repo_id"] == model_repo),
+                "installed": is_installed,
                 "supported": True,
                 "curated": True,
                 "sidecar_managed": True,
-                "license_info": _model_license_info(repo),
-                "license_acceptance": _model_licence_acceptance(repo),
-            }],
+                "license_info": _model_license_info(model_repo),
+                "license_acceptance": _model_licence_acceptance(model_repo),
+            } for model_repo, is_installed in installed.items()],
         }
     platform_tags = _current_platform_tags()
     cache_key = "models:local:" + ",".join(sorted(platform_tags))

@@ -1,5 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { AgentFixButton } from '@/components/agent-fix-button';
+import { CantoneseWhisperSetup } from '@/components/cantonese-whisper-setup';
+import { isCantoneseStudio } from '@/lib/cantonese-studio';
 import type { useReferenceTranscript } from '@/hooks/use-reference-transcript';
 import { useReferenceAsrInstall } from '@/hooks/use-reference-asr-install';
 import { InstallProgress } from '@/components/model-install-progress';
@@ -305,13 +307,13 @@ export function OptionalDetails({
             {transcription?.state === 'unavailable' && (
               <div className="space-y-1 text-xs text-muted-foreground">
                 <p>{t('asr_missing.message')}</p>
-                {transcription.recommended && (
+                {isCantoneseStudio() ? <CantoneseWhisperSetup onInstalled={transcription.retry} /> : transcription.recommended && (
                   <ReferenceAsrInstall
                     model={transcription.recommended}
                     onInstalled={transcription.retry}
                   />
                 )}
-                <div className="flex flex-wrap items-center gap-2">
+                {!isCantoneseStudio() && <div className="flex flex-wrap items-center gap-2">
                   <AgentFixButton request="Restore local reference-audio transcription. Install and activate the best compatible ASR model through VoiceStudio, preserve the uploaded reference and manual transcript, then verify automatic transcription is ready to retry." />
                   <Button
                     variant="ghost"
@@ -322,7 +324,7 @@ export function OptionalDetails({
                     <MicIcon />
                     {t('engineSidebar.asr')} · {t('modelSettings.models')}
                   </Button>
-                </div>
+                </div>}
               </div>
             )}
             {(transcription?.state === 'failed' || transcription?.state === 'unavailable') && (

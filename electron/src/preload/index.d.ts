@@ -521,6 +521,8 @@ export interface VoiceStudioBridge {
   backend: {
     installOmniVoice?(locale: string): Promise<void>;
     onOmniVoiceDownloadProgress?(cb: (percent: number) => void): () => void;
+    installWhisperSmall?(locale: string): Promise<boolean>;
+    onWhisperDownloadProgress?(cb: (percent: number) => void): () => void;
     getStatus(): Promise<BackendStatus>;
     acknowledgeCrash(): Promise<NativeCrashRecord | undefined>;
     /** Subscribe to status changes. Returns an unsubscribe function. */

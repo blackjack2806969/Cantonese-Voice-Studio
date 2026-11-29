@@ -49,6 +49,21 @@ it('uses selected capture settings and stores the raw transcript', async () => {
   expect(body.get('refine')).toBe('false');
 });
 
+it('keeps a transcript supplied before automatic transcription starts', () => {
+  setCloneSetting('refText', 'Manual transcript');
+  const { result } = renderHook(() => useReferenceTranscript(file));
+  expect(result.current.state).toBe('idle');
+  expect(api).not.toHaveBeenCalled();
+  expect(cloneSettingsStore.state.refText).toBe('Manual transcript');
+});
+
+it('leaves the transcript editable when the recognizer returns no text', async () => {
+  api.mockResolvedValueOnce({ text: ' ' });
+  const { result } = renderHook(() => useReferenceTranscript(file));
+  await waitFor(() => expect(result.current.state).toBe('failed'));
+  expect(cloneSettingsStore.state.refText).toBe('');
+});
+
 it('does not overwrite edits made while ASR is working', async () => {
   let finish!: (value: unknown) => void;
   api.mockImplementationOnce(

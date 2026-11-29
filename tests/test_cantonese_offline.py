@@ -96,3 +96,29 @@ def test_omnivoice_reuses_original_hub_snapshot_only_when_complete(monkeypatch, 
     with (snapshot / "audio_tokenizer/model.safetensors").open("wb") as output:
         output.truncate(5 * 1024 * 1024)
     assert resolve_omnivoice_checkpoint() == str(snapshot)
+
+
+def test_reference_whisper_only_uses_its_complete_local_snapshot(monkeypatch, tmp_path):
+    from services import asr_backend
+    from services.hf_revisions import revision_for
+    from services.model_catalogue import CANTONESE_REFERENCE_ASR_REPO, catalogue_entry
+
+    repo = CANTONESE_REFERENCE_ASR_REPO
+    monkeypatch.setenv("VOICESTUDIO_CANTONESE_OFFLINE", "1")
+    monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path))
+    monkeypatch.setenv("OMNIVOICE_ASR_BACKEND", "openai-compat-asr")
+    snapshot = tmp_path / f"models--{repo.replace('/', '--')}" / "snapshots" / revision_for(repo)
+    snapshot.mkdir(parents=True)
+    with (snapshot / "model.safetensors").open("wb") as weights:
+        weights.truncate(5 * 1024 * 1024)
+    assert not asr_backend.reference_asr_installed()
+    assert asr_backend._discover_reference_candidates() == []
+    assert asr_backend._installed_reference_fallbacks([]) == []
+
+    for name in catalogue_entry(repo)["required_files"]:
+        if name != "model.safetensors":
+            (snapshot / name).write_text("config")
+    assert asr_backend.reference_asr_installed()
+    recognizer, = asr_backend._discover_reference_candidates()
+    assert isinstance(recognizer, asr_backend.PyTorchWhisperBackend)
+    assert recognizer._resolved_model_name() == str(snapshot)

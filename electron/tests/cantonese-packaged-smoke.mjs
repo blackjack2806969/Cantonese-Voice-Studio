@@ -8,6 +8,7 @@ import { exerciseToneEditor } from './cantonese-tone-flow.mjs';
 import { CANTONESE_PRODUCT_NAME, CANTONESE_VERSION } from '../../config/app-config.mjs';
 
 const captures = resolve('artifacts/cantonese/packaged');
+const whisperRepo = 'alvanlii/whisper-small-cantonese';
 await mkdir(captures, { recursive: true });
 const data = await mkdtemp(resolve(tmpdir(), 'cantonese-packaged-'));
 const cleanHome = await mkdtemp(resolve(tmpdir(), 'cantonese-home-'));
@@ -164,8 +165,9 @@ try {
   });
   assert.deepEqual([empty.engine, empty.runtime, empty.weights], ['omnivoice', true, false]);
   assert.deepEqual(empty.engines, ['omnivoice']);
-  assert.deepEqual(empty.models.map(item => item.repo_id), ['k2-fsa/OmniVoice']);
+  assert.deepEqual(empty.models.map(item => item.repo_id), ['k2-fsa/OmniVoice', whisperRepo]);
   assert.equal(empty.models[0].installed, false);
+  assert.equal(empty.models[1].installed, false);
   assert.equal(empty.models[0].license_info.license_category, 'noncommercial');
   const blocked = await page.evaluate(async () => {
     const body = new FormData();
@@ -182,7 +184,7 @@ try {
   // its actual download worker while inference stays offline.
   await app.evaluate(({ dialog }) => {
     const show = dialog.showMessageBox.bind(dialog);
-    dialog.showMessageBox = (owner, options) => options.message === 'Go online to download OmniVoice?'
+    dialog.showMessageBox = (owner, options) => ['Go online to download OmniVoice?', 'Go online to download Whisper small?'].includes(options.message)
       ? Promise.resolve({ response: 0, checkboxChecked: false })
       : show(owner, options);
   });
@@ -208,6 +210,14 @@ try {
   }, 46 * 60 * 1000, 'OmniVoice weights never became available');
   await page.getByText('OmniVoice is installed and ready for offline speech.', { exact: true }).waitFor();
   await page.screenshot({ path: resolve(captures, 'settings-omnivoice-installed.png') });
+  const installWhisper = page.getByRole('button', { name: /Install Whisper small/ });
+  await installWhisper.click();
+  await pollUntil(() => page.evaluate(async repo => {
+    const response = await fetch('/api/models', { signal: AbortSignal.timeout(5000) }).catch(() => null);
+    return response?.ok && (await response.json()).models.some(model => model.repo_id === repo && model.installed);
+  }, whisperRepo), 10 * 60 * 1000, 'Whisper small never became available after Settings installation');
+  await page.getByText('Ready to use', { exact: true }).first().waitFor();
+  console.log('PASS: Settings installed the optional local reference transcription weights.');
   await navigation(page).getByRole('link', { name: 'Clone', exact: true }).press('Enter');
   console.log('PASS: local backend recognizes the installed OmniVoice weights.');
   await page.screenshot({ path: resolve(captures, 'clone-installed.png') });
@@ -378,6 +388,40 @@ try {
     await cloneLink.click();
   }
   console.log('PASS: each completed take opened independently in the pitch editor.');
+
+  // Use the mixed-language WAV generated above as a new audio-only reference.
+  await page.getByRole('button', { name: 'Change voice', exact: true }).click();
+  const transcribe = page.waitForResponse(response =>
+    response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/transcribe',
+  { timeout: 120000 });
+  await page.locator('input[type="file"][accept^="audio/"]').setInputFiles(resolve(captures, 'clone-generated.wav'));
+  const transcription = await transcribe;
+  assert.equal(transcription.status(), 200);
+  const { text } = await transcription.json();
+  assert.match(text, /\p{Script=Han}/u, 'The Cantonese reference must produce Chinese text');
+  assert.match(text, /see you tomorrow/i, 'The English phrase must remain in English');
+  const transcript = page.getByRole('textbox', { name: 'Transcript', exact: true });
+  await pollUntil(async () => await transcript.isVisible() && await transcript.inputValue() === text.trim(),
+    10000, 'The automatically transcribed text did not appear in the editable input');
+  await transcript.fill('你好，聽日見。See you tomorrow.');
+  assert.equal(await transcript.inputValue(), '你好，聽日見。See you tomorrow.');
+  await transcript.fill(text.trim());
+  await page.getByRole('textbox', { name: 'Profile name', exact: true }).fill('Offline mixed reference');
+  const savedVoice = page.waitForResponse(response =>
+    response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/profiles');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  const profile = await (await savedVoice).json();
+  assert.equal(profile.ref_text, text.trim());
+  await page.locator('[data-clone-script]').fill('今日好開心。Thanks for listening.');
+  const rendered = page.waitForResponse(response =>
+    response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/generate',
+  { timeout: 12 * 60 * 1000 });
+  await page.getByRole('button', { name: 'Synthesize audio', exact: true }).click();
+  const result = await rendered;
+  assert.equal(result.status(), 200);
+  const cloned = await result.body();
+  assert(cloned.length > 44 && cloned.toString('ascii', 0, 4) === 'RIFF');
+  console.log('PASS: an audio-only reference automatically transcribed Cantonese and English, accepted an edit, saved a local profile and cloned new speech offline.');
 } finally {
   if (page) await page.screenshot({ path: resolve(captures, 'last-screen.png'), fullPage: true }).catch(() => {});
   await app.close();

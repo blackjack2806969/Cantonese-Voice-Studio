@@ -122,6 +122,7 @@ async def transcribe_audio(
         tmp.close()
 
         requested_mode = (mode or "").strip().lower()
+        cantonese_reference = requested_mode == "reference" and os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1"
         use_accurate = requested_mode == "accurate"
         use_active_asr = requested_mode in {"accurate", "reference"}
 
@@ -138,10 +139,23 @@ async def transcribe_audio(
             )
 
         initial_purpose = "transcribe" if use_active_asr else "dictation"
-        missing = await _probe_asr(
-            initial_purpose,
-            installed_only=requested_mode == "reference",
-        )
+        if cantonese_reference:
+            from services.asr_backend import reference_asr_installed
+            from services.model_catalogue import CANTONESE_REFERENCE_ASR_REPO, catalogue_entry
+
+            model = catalogue_entry(CANTONESE_REFERENCE_ASR_REPO)
+            missing = None if await asyncio.to_thread(reference_asr_installed) else {
+                "error": "asr_model_missing",
+                "missing_repo_id": CANTONESE_REFERENCE_ASR_REPO,
+                "recommended": {
+                    "repo_id": CANTONESE_REFERENCE_ASR_REPO, "label": "Whisper small", "size_gb": model["size_gb"],
+                },
+            }
+        else:
+            missing = await _probe_asr(
+                initial_purpose,
+                installed_only=requested_mode == "reference",
+            )
         if missing is not None and initial_purpose == "dictation":
             installed_transcriber_missing = await _probe_asr(
                 "transcribe", installed_only=True
@@ -153,7 +167,7 @@ async def transcribe_audio(
         # transcript does not need that engine: generate transcribes through
         # any installed recognizer, so the preview must too (#2929/#2678).
         reference_fallback = False
-        if missing is not None and requested_mode == "reference":
+        if missing is not None and requested_mode == "reference" and not cantonese_reference:
             from services.asr_backend import reference_asr_installed
             reference_fallback = await asyncio.to_thread(reference_asr_installed)
             if reference_fallback:
@@ -173,6 +187,9 @@ async def transcribe_audio(
             return dictation_transcribe_kwargs(backend)
 
         def _run():
+            if cantonese_reference:
+                from services.asr_backend import transcribe_reference
+                return {"text": transcribe_reference(tmp.name, release_after=True) or ""}, "pytorch-whisper", None
             if reference_fallback:
                 from services.asr_backend import transcribe_reference
                 return {"text": transcribe_reference(tmp.name) or ""}, "reference", None

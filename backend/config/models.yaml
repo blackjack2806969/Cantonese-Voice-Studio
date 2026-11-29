@@ -109,6 +109,15 @@ models:
   # dictation, and clone-reference transcription prompt for the curated
   # pick when first used.
 
+  - repo_id: "alvanlii/whisper-small-cantonese"
+    label: "Whisper small (Cantonese reference transcription)"
+    role: ASR
+    engines: [pytorch-whisper]
+    size_gb: 1.0
+    required_files: &cantonese_whisper_files
+      [model.safetensors, config.json, generation_config.json, preprocessor_config.json, added_tokens.json, merges.txt, normalizer.json, special_tokens_map.json, tokenizer_config.json, vocab.json]
+    allow_patterns: *cantonese_whisper_files
+
   - repo_id: "Systran/faster-whisper-large-v3"
     label: "Whisper large-v3 (faster-whisper — cross-platform, 99 langs)"
     role: ASR

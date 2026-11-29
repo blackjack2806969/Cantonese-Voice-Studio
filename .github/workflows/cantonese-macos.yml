@@ -56,7 +56,7 @@ jobs:
         run: |
           uv pip install pytest httpx
           export PATH="$PWD/electron/build/media-tools:$PATH"
-          .venv/bin/python -m pytest tests/test_lexical_pitch.py tests/test_lexical_pitch_api.py tests/test_cantonese_offline.py -q
+          .venv/bin/python -m pytest tests/test_lexical_pitch.py tests/test_lexical_pitch_api.py tests/test_cantonese_offline.py tests/test_model_licenses.py -q
           /usr/bin/sandbox-exec -f packaging/cantonese/offline.sb .venv/bin/python scripts/check_cantonese_sandbox.py
       - name: Build and test the existing Electron UI
         run: |
@@ -65,7 +65,7 @@ jobs:
           env -u VOICESTUDIO_CANTONESE_BUILD node electron/tests/dmg-window.test.mjs
           bun run --cwd electron typecheck
           cd electron
-          bun x vitest run src/main/app-identity.test.ts src/renderer/src/features/tools/lexical-pitch.test.tsx src/main/cantonese-offline.test.ts src/main/ipc-registry.test.ts src/renderer/src/hooks/use-tts-readiness.test.tsx src/renderer/src/hooks/use-generate.test.tsx src/renderer/src/features/clone/action-bar.test.tsx src/renderer/src/components/engine-notice.test.tsx
+          bun x vitest run src/main/app-identity.test.ts src/renderer/src/features/tools/lexical-pitch.test.tsx src/main/cantonese-offline.test.ts src/main/ipc-registry.test.ts src/renderer/src/hooks/use-tts-readiness.test.tsx src/renderer/src/hooks/use-generate.test.tsx src/renderer/src/features/clone/action-bar.test.tsx src/renderer/src/components/engine-notice.test.tsx src/renderer/src/hooks/use-reference-transcript.test.ts
           bun run build
           bun run build:web
           bun x electron-builder --config electron-builder.config.mjs --mac --arm64 --publish never

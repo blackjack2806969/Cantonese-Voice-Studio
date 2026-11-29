@@ -51,11 +51,14 @@ hardware coverage.
 ## Generate, edit and export
 
 1. In **Clone**, import a clean WAV, MP3 or M4A recording of the speaker. Use a
-   short Cantonese reference (roughly 5–15 seconds, one speaker, no music) and
-   enter its accurate transcript. Save a named local voice profile.
+   short reference (roughly 5–15 seconds, one speaker, no music). If no transcript
+   is provided, Clone uses the optional local Cantonese-tuned Whisper small model
+   to transcribe Cantonese and English. Install it under **Settings → Models**
+   after confirming the roughly 1 GB download. Review or edit the transcript
+   before saving the voice. [Whisper checkpoint and licence](https://huggingface.co/alvanlii/whisper-small-cantonese/blob/b03a4e5d482f06858ce10ebbabebabec9f447a0d/README.md)
 2. Choose **Cantonese**. Enter colloquial Traditional Chinese,
    for example `聽日開 meeting，記得帶 laptop。`. Adjust speed and generate. If
-   offline transcription has no installed model, enter the transcript manually.
+   transcription is unavailable or misses a word, enter or correct the transcript manually.
 3. Preview the take, then choose **Edit Pitch** beside its audio in **Clone**
    or **History**. The editor opens a separate project with that take. To edit
    an external recording, open **Cantonese Pitch Editor** and choose **Import recording**.
