@@ -287,12 +287,12 @@ export default {
   dmg: {
     title: '${productName} ${version}',
     background: cantonese ? 'build/dmg-background-cantonese.png' : 'build/dmg-background.png',
-    window: { width: 660, height: 440 },
-    iconSize: 112,
-    iconTextSize: 12,
+    window: cantonese ? { width: 760, height: 480 } : { width: 660, height: 440 },
+    iconSize: cantonese ? 128 : 112,
+    iconTextSize: cantonese ? 10 : 12,
     contents: [
-      { x: 170, y: 160, type: 'file' },
-      { x: 490, y: 160, type: 'link', path: '/Applications' },
+      { x: cantonese ? 195 : 170, y: cantonese ? 168 : 160, type: 'file' },
+      { x: cantonese ? 565 : 490, y: cantonese ? 168 : 160, type: 'link', path: '/Applications' },
     ],
   },
   mas: {

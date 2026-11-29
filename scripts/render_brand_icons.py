@@ -91,14 +91,19 @@ def cantonese():
     else:
         master.save(ICONS / "cantonese.icns")
 
+    cantonese_dmg()
+
+
+def cantonese_dmg():
     build = ICONS.parent
-    svg = (build / "dmg/background.svg").read_text().replace(
-        "Drag VoiceStudio to Applications", "Drag Cantonese Voice Studio to Applications"
-    )
-    for scale, suffix in ((1, ""), (2, "@2x")):
-        png = resvg_py.svg_to_bytes(svg_string=svg, width=660 * scale, height=440 * scale)
-        with Image.open(io.BytesIO(bytes(png))) as image:
-            image.save(build / f"dmg-background-cantonese{suffix}.png", dpi=(72 * scale,) * 2)
+    svg = (build / "dmg/background-cantonese.svg").read_text()
+    png = resvg_py.svg_to_bytes(svg_string=svg)
+    with Image.open(io.BytesIO(bytes(png))) as image:
+        width, height = image.size
+        image.save(build / "dmg-background-cantonese.png", dpi=(72, 72))
+    png = resvg_py.svg_to_bytes(svg_string=svg, width=width * 2, height=height * 2)
+    with Image.open(io.BytesIO(bytes(png))) as image:
+        image.save(build / "dmg-background-cantonese@2x.png", dpi=(144, 144))
 
 
 if __name__ == "__main__":
