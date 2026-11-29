@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 const mock = vi.hoisted(() => ({ json: vi.fn(), fetch: vi.fn() }));
-vi.mock('@/lib/api/client', () => ({ apiJson: mock.json, apiFetch: mock.fetch, describeError: String }));
+vi.mock('@/lib/api/client', () => ({ API_BASE: '/api', apiJson: mock.json, apiFetch: mock.fetch, describeError: String }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 import { LexicalPitch } from './lexical-pitch';
 const data = { id: 'test', take: 'source', duration: 1, times: [.1, .2], f0: [150, 150], waveform: [[-.2, .2]], range_hz: [100, 220], audio_url: '/source' };

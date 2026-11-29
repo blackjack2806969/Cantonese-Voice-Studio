@@ -1,3 +1,4 @@
+import { DragAudioButton } from '@/components/drag-audio-button';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { PlayInDockButton } from '@/components/now-playing-dock';
 import { takePlaybackKind } from '@/lib/audio/playback-kind';
@@ -449,6 +450,7 @@ function TakeRow({ item, onOpen, selectedId, onStar, onReuse, onDelete }: TakeRo
             duration={item.duration_seconds}
           />
         )}
+        {onOpen && item.audio_path && <DragAudioButton url={audioUrl(item.audio_path)} suggestedName={item.audio_path} />}
         {onOpen && item.audio_path && <EditPitchButton compact audioPath={item.audio_path} />}
         <Button
           variant="ghost"

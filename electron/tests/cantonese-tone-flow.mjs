@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-export async function exerciseToneEditor(page, baseUrl, captures) {
+export async function exerciseToneEditor(page, baseUrl, captures, verifyEditedExport) {
   await page.goto(baseUrl + '/#/tools');
   const imported = page.waitForResponse(response =>
     response.request().method() === 'POST' && response.url().endsWith('/tools/lexical-pitch/import'));
@@ -60,6 +61,7 @@ export async function exerciseToneEditor(page, baseUrl, captures) {
   const download = page.waitForEvent('download');
   await exportLink.click();
   await (await download).saveAs(resolve(captures, 'edited-speech.wav'));
+  if (verifyEditedExport) await verifyEditedExport(await readFile(resolve(captures, 'edited-speech.wav')));
   const undoResponse = page.waitForResponse(r => r.url().endsWith('/render') && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   assert.equal((await (await undoResponse).json()).take, 'source');

@@ -328,3 +328,12 @@ physical Mac remains open.
   uses the DMG and ZIP from that run. The
   [mounted Finder screenshot](https://github.com/blackjack2806969/Cantonese-Voice-Studio/blob/main/docs/screenshots/installer-v0.4.1.png)
   shows the actual installer. Physical M1 Ultra testing remains pending.
+
+## v0.4.2 candidate — native WAV drag export
+
+- Clone, individual takes, History and the Pitch Editor offer a native WAV
+  drag handle. The main process stages the existing WAV bytes in a persistent
+  Drag Exports folder outside audio retention, then starts an Electron file drag.
+- Packaged ARM64 acceptance exercises native drops into a separate AppKit
+  receiver, compares the received WAVs byte for byte with existing exports and
+  checks that the files survive a backend restart.

@@ -1,8 +1,9 @@
+import { DragAudioButton } from '@/components/drag-audio-button';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { apiFetch, apiJson, describeError } from '@/lib/api/client';
+import { API_BASE, apiFetch, apiJson, describeError } from '@/lib/api/client';
 
 type Point = { time: number; hz: number };
 type Edit = { start: number; end: number; semitones: number; tone?: string; points: Point[] };
@@ -198,6 +199,7 @@ export function LexicalPitch({
         <div><p className="mb-2 text-sm">{t('tone.before')}</p><audio aria-label={t('tone.before')} controls src={beforeUrl || undefined} className="w-full" /></div>
         <div><p className="mb-2 text-sm">{t('tone.after')}</p><audio aria-label={t('tone.after')} controls src={afterUrl || undefined} className="w-full" /></div>
       </div>
+      {afterUrl && audio && <DragAudioButton url={API_BASE + audio.audio_url} suggestedName="cantonese-edited.wav" />}
       {afterUrl && <a className="text-sm underline" href={afterUrl} download="cantonese-edited.wav">{t('tone.export')}</a>}
     </>}
     {busy && <p role="status">{t('common.loading')}</p>}

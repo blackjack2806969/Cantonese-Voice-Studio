@@ -653,6 +653,8 @@ export interface VoiceStudioBridge {
     extractScript(input: { name: string; data: Uint8Array }): Promise<string>;
     /** Native "Save as…" for a generated take: main fetches the URL and writes the file. */
     saveAudio(req: SaveAudioRequest): Promise<SaveAudioResult>;
+    prepareAudioDrag?(req: SaveAudioRequest): Promise<string>;
+    startAudioDrag?(name: string): void;
     saveData(req: SaveDataRequest): Promise<SaveAudioResult>;
     /** Reveal an absolute path in Finder / Explorer / file manager. */
     revealPath(path: string): Promise<void>;

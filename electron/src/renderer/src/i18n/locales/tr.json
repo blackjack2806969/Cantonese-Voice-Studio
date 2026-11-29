@@ -699,6 +699,7 @@
     "output_empty": "Oluşturduğunuz ses burada görünecek.",
     "output_meta": "{{duration}}'ler · {{gen}}'lerde işlendi",
     "download": "Farklı kaydet…",
+    "drag_wav": "WAV dosyasını sürükle",
     "download_format": "Dosya biçimi",
     "download_wav": "WAV (kayıpsız)",
     "download_mp3": "MP3 (daha küçük dosya)",

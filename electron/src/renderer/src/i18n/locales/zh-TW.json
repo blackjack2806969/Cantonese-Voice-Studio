@@ -699,6 +699,7 @@
     "output_empty": "您產生的音訊將出現在此。",
     "output_meta": "{{duration}}s · 以 {{gen}}s 呈現",
     "download": "另存為...",
+    "drag_wav": "拖出 WAV 檔案",
     "download_format": "儲存格式",
     "download_wav": "WAV（無損）",
     "download_mp3": "MP3（檔案較小）",

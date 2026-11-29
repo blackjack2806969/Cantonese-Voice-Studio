@@ -708,6 +708,7 @@
     "output_empty": "Wygenerowany dźwięk pojawi się tutaj.",
     "output_meta": "{{duration}}s · renderowane w {{gen}}s",
     "download": "Zapisz jako…",
+    "drag_wav": "Przeciągnij plik WAV",
     "download_format": "Format pliku",
     "download_wav": "WAV (bezstratny)",
     "download_mp3": "MP3 (mniejszy plik)",

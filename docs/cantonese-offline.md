@@ -119,3 +119,16 @@ synthesis offline, and tests pitch editing, playback and WAV export. A
 `cantonese-macos-*` tag publishes the DMG and app ZIP only after those checks
 pass. The packages use ad-hoc signing. Developer ID notarization is unavailable
 for these builds.
+
+### Drag a WAV into another Mac app
+
+Hover over the drag handle beside a take in Clone or History, or beside
+**Export WAV** in the Pitch Editor. Once the handle is ready, drag it to a
+destination that accepts native files. Dragging uses the same WAV bytes as
+the existing export, including the edited audio when that is what the Pitch
+Editor displays.
+
+The app keeps these files in `~/Library/Application Support/Cantonese Voice
+Studio/Drag Exports`. Deleting a take from History does not remove the drag
+export. Keep that folder and its files in place while another application
+links to them.

@@ -700,6 +700,7 @@
     "output_empty": "Votre audio généré apparaîtra ici.",
     "output_meta": "{{duration}}s · rendu dans {{gen}}s",
     "download": "Enregistrer sous…",
+    "drag_wav": "Faire glisser le fichier WAV",
     "download_format": "Format du fichier",
     "download_wav": "WAV (sans perte)",
     "download_mp3": "MP3 (fichier plus léger)",

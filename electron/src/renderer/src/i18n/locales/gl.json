@@ -554,6 +554,7 @@
     "output_empty": "O teu audio xerado aparecerá aquí.",
     "output_meta": "{{duration}}s · renderizado en {{gen}}s",
     "download": "Gardar como…",
+    "drag_wav": "Arrastrar ficheiro WAV",
     "download_format": "Formato do ficheiro",
     "download_wav": "WAV (sen perdas)",
     "download_mp3": "MP3 (ficheiro máis pequeno)",

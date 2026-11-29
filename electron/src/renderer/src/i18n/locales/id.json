@@ -699,6 +699,7 @@
     "output_empty": "Audio yang Anda hasilkan akan muncul di sini.",
     "output_meta": "{{duration}}s · dirender dalam {{gen}}s",
     "download": "Simpan sebagai…",
+    "drag_wav": "Seret berkas WAV",
     "download_format": "Format file",
     "download_wav": "WAV (lossless)",
     "download_mp3": "MP3 (file lebih kecil)",

@@ -1,3 +1,4 @@
+import { DragAudioButton } from '@/components/drag-audio-button';
 import {
   BanIcon,
   CircleAlertIcon,
@@ -87,6 +88,7 @@ export function QueueRow({
               src={audioUrl(item.audioPath)}
               source={item.id}
             />
+            <DragAudioButton url={audioUrl(item.audioPath)} suggestedName={item.audioPath} />
             <SaveAudioButton url={audioUrl(item.audioPath)} suggestedName={item.audioPath} />
             <EditPitchButton audioPath={item.audioPath} />
           </div>

@@ -723,6 +723,7 @@
     "output_empty": "سوف يظهر الصوت الذي تم إنشاؤه هنا.",
     "output_meta": "{{duration}}s · تم تقديمه بتنسيق {{gen}}s",
     "download": "حفظ باسم...",
+    "drag_wav": "اسحب ملف WAV",
     "download_format": "صيغة الملف",
     "download_wav": "WAV (بدون فقدان)",
     "download_mp3": "MP3 (ملف أصغر)",

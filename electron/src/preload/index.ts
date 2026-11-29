@@ -194,6 +194,11 @@ const bridge: VoiceStudioBridge = {
     extractScript: (input) => ipcRenderer.invoke('files:extractScript', input) as Promise<string>,
     saveAudio: (req: SaveAudioRequest) =>
       ipcRenderer.invoke('files:saveAudio', req) as Promise<SaveAudioResult>,
+    ...(process.platform === 'darwin' && process.env.VOICESTUDIO_CANTONESE_BUNDLED === '1' ? {
+      prepareAudioDrag: (req: SaveAudioRequest) =>
+        ipcRenderer.invoke('files:prepareAudioDrag', req) as Promise<string>,
+      startAudioDrag: (name: string) => ipcRenderer.send('files:startAudioDrag', name),
+    } : {}),
     saveData: (req) => ipcRenderer.invoke('files:saveData', req) as Promise<SaveAudioResult>,
     revealPath: (path) => ipcRenderer.invoke('files:revealPath', path) as Promise<void>,
     openExternal: (url) => ipcRenderer.invoke('files:openExternal', url) as Promise<void>,

@@ -1,6 +1,6 @@
 import { _electron as electron } from 'playwright';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { copyFile, lstat, mkdir, mkdtemp, readFile, readdir, readlink, realpath, rename, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -88,6 +88,39 @@ const launch = () => electron.launch({
   env: cleanEnv,
   timeout: 60000,
 });
+const nativeDragTool = join(data, 'native-drag');
+execFileSync('/usr/bin/swiftc', ['electron/tests/cantonese-native-drag.swift', '-o', nativeDragTool],
+  { timeout: 90000, stdio: 'inherit' });
+const dragExports = new Map();
+async function verifyNativeDrag(handle, expected) {
+  const destination = await mkdtemp(join(data, 'receiver-'));
+  const receiver = spawn(nativeDragTool, ['receive', destination], { stdio: 'inherit' });
+  try {
+    const coordinates = await pollUntil(() => readFile(join(destination, 'ready'), 'utf8').catch(() => null),
+      15000, 'The native drop target did not open');
+    const bounds = await app.evaluate(({ BrowserWindow }) => {
+      const window = BrowserWindow.getAllWindows().find(win => win.isVisible());
+      window.focus();
+      return window.getContentBounds();
+    });
+    await handle.hover();
+    await handle.and(page.locator('[draggable="true"]')).waitFor();
+    const source = await handle.boundingBox();
+    assert(source, 'The WAV drag handle is hidden');
+    execFileSync(nativeDragTool, ['send', bounds.x + source.x + source.width / 2,
+      bounds.y + source.y + source.height / 2, ...coordinates.trim().split(' ')].map(String),
+      { timeout: 10000, stdio: 'inherit' });
+    const file = await pollUntil(() => readFile(join(destination, 'received'), 'utf8').catch(() => null),
+      12000, 'The AppKit drop target did not receive a native file URL');
+    assert.match(file, /\/Drag Exports\/[^/]+\.wav$/);
+    assert.deepEqual(await readFile(file), expected, 'Native drag must export the exact existing WAV bytes');
+    dragExports.set(file, expected);
+    return file;
+  } finally {
+    receiver.kill();
+  }
+}
+
 let app = await launch();
 app.process().stderr?.on('data', chunk => process.stderr.write(chunk));
 let page;
@@ -318,6 +351,17 @@ try {
   await writeFile(resolve(captures, 'clone-generated.wav'), speech);
   await page.screenshot({ path: resolve(captures, 'clone-reused.png') });
   console.log('PASS: Clone generated and exported a mixed Cantonese–English WAV from the reused OmniVoice weights.');
+  const cloneDrag = page.getByRole('button', { name: 'Drag WAV file', exact: true }).first();
+  const refusesUnrelatedFile = await page.evaluate(async () => {
+    try {
+      await window.voicestudio.files.prepareAudioDrag({ url: '/api/models', suggestedName: 'invalid.wav' });
+      return false;
+    } catch {
+      return true;
+    }
+  });
+  assert(refusesUnrelatedFile, 'Native audio staging must refuse unrelated endpoints');
+  const clonedDragFile = await verifyNativeDrag(cloneDrag, speech);
   // The synthesis checks are complete. Keep memory headroom for the audio editor
   // on the hosted runner, while preserving Clone's selection and original take.
   await page.evaluate(async () => {
@@ -331,6 +375,10 @@ try {
     if (origin === 'History') {
       await navigation(page).getByRole('link', { name: 'History', exact: true }).press('Enter');
       await page.getByRole('heading', { name: 'History', exact: true, level: 1 }).waitFor();
+    }
+    if (origin === 'History') {
+      const historyFile = await verifyNativeDrag(page.getByRole('button', { name: 'Drag WAV file', exact: true }).first(), speech);
+      assert.equal(historyFile, clonedDragFile, 'Clone and History must reuse the same unchanged WAV export');
     }
     const editPitch = page.getByRole('button', { name: 'Edit Pitch', exact: true });
     await editPitch.waitFor();
@@ -356,7 +404,8 @@ try {
   }
   console.log('PASS: both Clone and History opened the selected WAV directly in the pitch editor.');
 
-  await exerciseToneEditor(page, 'app://voicestudio', captures);
+  await exerciseToneEditor(page, 'app://voicestudio', captures, async wav =>
+    verifyNativeDrag(page.getByRole('button', { name: 'Drag WAV file', exact: true }), wav));
   await copyFile(resolve(captures, 'editor-en.png'), resolve(captures, 'ui-02-cantonese-pitch-editor.png'));
   await verifyNavigation(page, ['複製', '廣東話音高編輯器', '已儲存聲音', '歷史記錄', '設定']);
   const exported = await readFile(resolve(captures, 'edited-speech.wav'));
@@ -381,6 +430,7 @@ try {
     has: page.getByText(`Take ${index} of ${count}`, { exact: true }),
   });
   const completed = [];
+  const draggedTakes = new Set();
   for (const [count, script] of [[3, '聽日見，see you.'], [5, '而家出發，let’s go.']]) {
     await page.locator('[data-clone-script]').fill(script);
     await page.getByRole('button', { name: String(count), exact: true }).click();
@@ -414,6 +464,7 @@ try {
         const wav = await pollUntil(() => readFile(resolve(captures, path)).catch(() => null),
           30000, `Take ${index} of ${count} did not export`);
         assert(wav.length > 44 && wav.toString('ascii', 0, 4) === 'RIFF');
+        draggedTakes.add(await verifyNativeDrag(row.getByRole('button', { name: 'Drag WAV file', exact: true }), wav));
         completed.push({ count, index, path });
       }
     } finally {
@@ -494,6 +545,9 @@ try {
     await pollUntil(async () => (await getCatalogue().catch(() => null))?.shared_library === null,
       180000, 'Automatic model discovery was not restored');
   }
+  assert.equal(draggedTakes.size, completed.length);
+  for (const [file, wav] of dragExports) assert.deepEqual(await readFile(file), wav);
+  console.log('PASS: macOS AppKit accepted native WAV drops from Clone, every batch take, History and an edited pitch take; exports persisted through backend restart.');
   assert.deepEqual(await Promise.all(libraries.map(libraryInventory)), beforeReuse);
   const privateModels = await readdir(resolve(cache, 'models'));
   assert(!privateModels.includes(repoCache) && !privateModels.includes(originalWhisper));
@@ -503,3 +557,6 @@ try {
   if (page) await page.screenshot({ path: resolve(captures, 'last-screen.png'), fullPage: true }).catch(() => {});
   await app.close();
 }
+
+for (const [file, wav] of dragExports) assert.deepEqual(await readFile(file), wav);
+console.log('PASS: dragged files remain on disk after quitting the app.');

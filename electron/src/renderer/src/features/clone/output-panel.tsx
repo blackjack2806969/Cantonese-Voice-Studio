@@ -1,3 +1,4 @@
+import { DragAudioButton } from '@/components/drag-audio-button';
 import { AudioLinesIcon, XIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -45,6 +46,7 @@ export function OutputPanel() {
                 ? <EditPitchButton audioPath={result.audioPath} />
                 : <EditPitchButton audio={result.blob} />
             )}
+            {result.audioPath && <DragAudioButton url={audioUrl(result.audioPath)} suggestedName={result.audioPath} />}
             <SaveAudioButton
               url={result.audioPath ? audioUrl(result.audioPath) : undefined}
               mp3Url={result.audioPath ? audioMp3Url(result.audioPath) : undefined}

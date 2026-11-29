@@ -700,6 +700,7 @@
     "output_title": "Última tomada",
     "output_meta": "{{duration}}s · renderizado em {{gen}}s",
     "download": "Salvar como…",
+    "drag_wav": "Arrastar arquivo WAV",
     "download_format": "Formato do arquivo",
     "download_wav": "WAV (sem perdas)",
     "download_mp3": "MP3 (arquivo menor)",

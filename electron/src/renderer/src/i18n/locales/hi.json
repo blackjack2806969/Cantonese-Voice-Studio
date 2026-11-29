@@ -699,6 +699,7 @@
     "output_empty": "आपका जेनरेट किया गया ऑडियो यहां दिखाई देगा.",
     "output_meta": "{{duration}}s · {{gen}}s में प्रस्तुत किया गया",
     "download": "के रूप रक्षित करें…",
+    "drag_wav": "WAV फ़ाइल खींचें",
     "download_format": "फ़ाइल फ़ॉर्मेट",
     "download_wav": "WAV (लॉसलेस)",
     "download_mp3": "MP3 (छोटी फ़ाइल)",
