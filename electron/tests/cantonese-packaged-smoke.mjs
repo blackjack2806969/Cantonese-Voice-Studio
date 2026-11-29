@@ -466,12 +466,14 @@ try {
         await page.waitForFunction(selector => [...document.querySelectorAll(selector)].some(
           player => player.played.length > 0 && player.played.end(0) > 0.05,
         ), `li[data-status="done"] audio[src*="${encodeURIComponent(path)}"]`, { polling: 100 });
-        await row.getByRole('button', { name: 'Save as…', exact: true }).click();
-        const wav = await pollUntil(() => readFile(resolve(captures, path)).catch(() => null),
-          30000, `Take ${index} of ${count} did not export`);
-        assert(wav.length > 44 && wav.toString('ascii', 0, 4) === 'RIFF');
-        draggedTakes.add(await verifyNativeDrag(row.getByRole('button', { name: 'Drag WAV file', exact: true }), wav));
-        completed.push({ count, index, path });
+        const wav = Buffer.from(await page.evaluate(async audio => {
+          const response = await fetch('/api/audio/' + encodeURIComponent(audio));
+          if (!response.ok) throw new Error(`WAV request failed: ${response.status}`);
+          return Array.from(new Uint8Array(await response.arrayBuffer()));
+        }, path));
+        const dragFile = await verifyNativeDrag(row.getByRole('button', { name: 'Drag WAV file', exact: true }), wav);
+        draggedTakes.add(dragFile);
+        completed.push({ count, index, path, dragFile });
       }
     } finally {
       page.off('response', record);
@@ -483,7 +485,11 @@ try {
     console.log(`PASS: ${count} offline takes, distinct seeds, History, playback and WAV export.`);
   }
   await page.evaluate(() => fetch('/api/system/flush-memory?unload_model=true', { method: 'POST' }));
-  for (const { index, count, path } of completed) {
+  for (const { index, count, path, dragFile } of completed) {
+    await takeRow(index, count).getByRole('button', { name: 'Save as…', exact: true }).click();
+    const saved = await pollUntil(() => readFile(resolve(captures, path)).catch(() => null),
+      30000, `Take ${index} of ${count} did not export`);
+    assert.deepEqual(saved, dragExports.get(dragFile), 'Save and native drag must produce identical WAVs');
     const source = page.waitForRequest(request => request.resourceType() === 'fetch' &&
       new URL(request.url()).pathname === '/api/audio/' + encodeURIComponent(path));
     const upload = page.waitForResponse(response => response.request().method() === 'POST' &&
