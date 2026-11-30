@@ -148,8 +148,7 @@ export function SavedVoices({
     }
     selectCloneProfile(profile);
     onSelected?.();
-    if (pathname !== '/clone')
-      runRendererTask('Reuse take in voice cloning', () => navigate({ to: '/clone' }));
+    runRendererTask('Reuse take in voice cloning', () => navigate({ to: '/clone' }));
   };
 
   const confirmDelete = async () => {
@@ -344,7 +343,7 @@ export function SavedVoices({
                         editingProfileId: profile.id,
                         panel: null,
                       });
-                      if (!library && pathname !== '/clone')
+                      if (!library)
                         runRendererTask('Use saved voice in cloning', () =>
                           navigate({ to: '/clone' }),
                         );

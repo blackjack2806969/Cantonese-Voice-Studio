@@ -342,10 +342,12 @@ physical Mac remains open.
 - [v0.4.2 pre-release](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.2)
   uses the tested DMG and ZIP. v0.4.1 is available as a fallback.
 
-## v0.4.3 — three-column Clone workspace
+## v0.4.4 — three-column Clone workspace
 
 - Saved voice selection and management on the left, script and reference audio
   in the center, and recent history and generated takes on the right.
+- The sidebar uses the existing voice picker and retains saved sort preferences.
+  The default dark workspace uses a violet accent and respects custom palettes.
 - The existing reference upload and recorder stay available after choosing a
   voice. The transcript can collapse, and an uploaded reference can be used
   immediately or saved as a profile. Existing playback, WAV export, native WAV
@@ -357,5 +359,5 @@ physical Mac remains open.
   focused regression tests passed locally. A Chromium fixture exercised the 960
   and 1280 pixel layouts, three-take generation controls, the dark Orchid palette
   and retention of the script after voice selection and reference replacement.
-- [ARM64 packaging, installed-app acceptance and publication](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46415843598)
-  run from the v0.4.3 tag. The v0.4.2 release remains available.
+- The initial v0.4.3 candidate was superseded before publication. The v0.4.2
+  release remains available.

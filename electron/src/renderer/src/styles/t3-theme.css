@@ -177,3 +177,8 @@ html[data-theme-id]:not([data-theme-id='']) {
   --terminal-cursor: var(--app-theme-terminal-cursor);
   --terminal-selection-background: var(--app-theme-terminal-selection-background);
 }
+/* Keep the Clone accent local and defer to any palette the user selected. */
+.dark:not([data-theme-id]) .cantonese-clone-workspace {
+  --primary: var(--color-violet-600);
+  --ring: var(--primary);
+}

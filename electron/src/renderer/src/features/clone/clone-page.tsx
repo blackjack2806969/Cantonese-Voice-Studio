@@ -32,7 +32,7 @@ import { isSynthesizeShortcut } from './synthesize-shortcut';
 import { useModelCatalogue } from '@/features/settings/model-catalogue-query';
 import { ModelLicense } from '@/features/settings/model-license';
 import { isCantoneseStudio } from '@/lib/cantonese-studio';
-import { RecentTakes, SavedVoices } from './voices-sidebar';
+import { RecentTakes } from './voices-sidebar';
 import { GenerationQueue } from './generation-queue';
 import { SectionLabel } from './section-label';
 
@@ -124,7 +124,6 @@ export function ClonePage() {
     };
   }, [hasVoice, selectedId, reference.file]);
   const wasGenerating = useRef(false);
-  const voicesScroll = useRef<HTMLDivElement>(null);
   const takesScroll = useRef<HTMLDivElement>(null);
   if (isGenerating) wasGenerating.current = true;
 
@@ -207,7 +206,7 @@ export function ClonePage() {
 
   if (focused) {
     return (
-      <div className="flex h-full min-h-0 flex-col overflow-hidden">
+      <div className="cantonese-clone-workspace flex h-full min-h-0 flex-col overflow-hidden">
         <header className="workspace-titlebar flex shrink-0 items-center gap-2 border-b border-border/55 px-4">
           <SidebarToggle />
           <h1 className="truncate text-sm font-medium">{t('clone.title')}</h1>
@@ -218,9 +217,7 @@ export function ClonePage() {
               <UsersRoundIcon aria-hidden="true" className="size-4 shrink-0 text-primary" />
               {t('clone.saved_profiles')}
             </h2>
-            <div ref={voicesScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-              <SavedVoices scrollRef={voicesScroll} onSelected={finishChoice} />
-            </div>
+            <VoiceSetup compact onChosen={finishChoice} />
           </aside>
           <section aria-label={t('clone.title')} className="flex min-h-0 min-w-0 flex-col">
             <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
@@ -242,7 +239,7 @@ export function ClonePage() {
             <div className="flex items-center justify-between gap-1 px-3 py-2">
               <h2 className="flex items-center gap-2 text-sm font-semibold">
                 <HistoryIcon aria-hidden="true" className="size-4 shrink-0 text-primary" />
-                {t('tone.history')}
+                {t('clone.history_title')}
               </h2>
               <Button
                 variant="ghost"

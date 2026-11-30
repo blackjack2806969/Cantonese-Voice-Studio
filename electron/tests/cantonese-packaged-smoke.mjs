@@ -79,8 +79,8 @@ async function verifyCloneColumns(page) {
   assert(voices.x < center.x && center.x < history.x);
   assert.equal(voices.y, center.y);
   assert.equal(history.y, center.y);
-  for (const sidebar of [columns[0], columns[2]]) {
-    assert.equal(await sidebar.locator(':scope > div').last().evaluate(el => getComputedStyle(el).overflowY), 'auto');
+  for (const scrollArea of [columns[0].locator('[data-slot="voice-picker-list"]'), columns[2].locator(':scope > div').last()]) {
+    assert.equal(await scrollArea.evaluate(el => getComputedStyle(el).overflowY), 'auto');
   }
   const script = await scriptInput(page).boundingBox();
   const reference = await referencePanel(page).boundingBox();
