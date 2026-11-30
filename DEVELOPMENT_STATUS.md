@@ -401,3 +401,6 @@ physical Mac remains open.
   stall stack frames. Physical Mac acceptance remains pending.
 - Targeted renderer/supervisor tests, type checking and locale checks passed.
   Packaged CI adds bounded health checks during generation and transcription.
+- All seven offline-policy tests passed locally with loopback socket access.
+  The startup reconciliation suite requires Pillow, absent from the local
+  pitch-test environment, and is included in the macOS CI gate.
