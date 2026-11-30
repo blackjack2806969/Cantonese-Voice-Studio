@@ -369,3 +369,12 @@ physical Mac remains open.
   initial v0.4.3 candidate was superseded before publication. The
   [v0.4.2 release](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.2)
   remains available.
+
+## v0.4.5 — reference controls
+
+- Clone removes the upload and microphone controls after loading a reference.
+  Clear restores those controls and drops the old transcript while preserving
+  the script and generation settings.
+- The [tagged ARM64 workflow](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46437587874)
+  builds the installer, tests reference selection and clearing in the installed
+  app, and publishes the assets after acceptance. v0.4.4 remains the fallback.
