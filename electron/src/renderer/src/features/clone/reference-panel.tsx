@@ -30,7 +30,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useProfiles, useCreateCloneProfile } from '@/hooks/use-profiles';
-import { setCloneSetting, useCloneSetting } from '@/lib/store/clone-settings';
+import { patchCloneSettings, setCloneSetting, useCloneSetting } from '@/lib/store/clone-settings';
 import { selectCloneProfile, setReferenceFile, useReference } from '@/lib/store/reference';
 import { setWorkspace } from '@/lib/store/workspace';
 import { cn } from '@/lib/utils';
@@ -374,7 +374,12 @@ export function ReferencePanel({
       ? (profiles.data?.find((p) => p.id === selectedProfileId) ?? null)
       : null;
   const file = profile || setup ? null : reference.file;
-  const hasReference = Boolean(profile || file);
+  const hasReference = Boolean(profile?.ref_audio_path || file);
+  const clearAudio = () => {
+    setSaving(false);
+    patchCloneSettings({ selectedProfileId: null, refText: '' });
+    void setReferenceFile(null);
+  };
 
   return (
     <Card size="sm" className="rounded-none bg-transparent py-0 ring-0">
@@ -384,7 +389,7 @@ export function ReferencePanel({
             {t('clone.reference_hint')}
           </p>
         )}
-        {(compact || !hasReference) && <ReferenceSourcePicker compact={compact} />}
+        {!hasReference && <ReferenceSourcePicker compact={compact} />}
 
         {file ? (
           <div className="flex flex-col gap-2 rounded-lg bg-muted/30 p-3">
@@ -399,10 +404,7 @@ export function ReferencePanel({
               <Button
                 variant="ghost"
                 size="xs"
-                onClick={() => {
-                  setSaving(false);
-                  void setReferenceFile(null);
-                }}
+                onClick={clearAudio}
               >
                 <XIcon data-icon="inline-start" />
                 {t('clone.clear')}
@@ -423,7 +425,15 @@ export function ReferencePanel({
         {profile ? (
           <>
             {compact ? (
-              <p className="truncate text-sm font-medium" title={profile.name}>{profile.name}</p>
+              <div className="flex min-w-0 items-center justify-between gap-2">
+                <p className="truncate text-sm font-medium" title={profile.name}>{profile.name}</p>
+                {hasReference && (
+                  <Button variant="ghost" size="xs" onClick={clearAudio}>
+                    <XIcon data-icon="inline-start" />
+                    {t('clone.clear')}
+                  </Button>
+                )}
+              </div>
             ) : <ProfileImageEditor profile={profile} />}
             {profile.ref_audio_path && (
               <WaveformPlayer

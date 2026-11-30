@@ -1,7 +1,12 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { patchCloneSettings } from '@/lib/store/clone-settings';
+import { cloneSettingsStore, patchCloneSettings } from '@/lib/store/clone-settings';
+
+import { clearReference, setReferenceFile } from '@/lib/store/reference';
+
+vi.mock('@/lib/audio/probe', () => ({ probeAudioDuration: async () => 4 }));
+vi.mock('@/hooks/use-engines', () => ({ useEngines: () => ({ activeTts: null }) }));
 
 const players = vi.hoisted(() => [] as Array<{ src: string }>);
 const setWorkspace = vi.hoisted(() => vi.fn());
@@ -36,6 +41,7 @@ import { ReferencePanel } from './reference-panel';
 
 afterEach(() => {
   cleanup();
+  clearReference();
   patchCloneSettings({ selectedProfileId: null });
   setWorkspace.mockClear();
 });
@@ -48,4 +54,26 @@ it('opens the selected saved voice for editing without changing the selection', 
   fireEvent.click(screen.getByRole('button', { name: /clone.edit_voice/ }));
 
   expect(setWorkspace).toHaveBeenCalledWith({ editingProfileId: 'v1', panel: null });
+});
+
+it('removes the source controls after loading and clears only the reference identity', async () => {
+  patchCloneSettings({ text: 'Keep this script', speed: 1.25, language: 'Cantonese' });
+  render(<ReferencePanel compact />);
+  expect(screen.getByText('clone.drop_audio')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'clone.record' })).toBeInTheDocument();
+
+  await act(() => setReferenceFile(new File(['sample'], 'reference.wav')));
+  expect(screen.queryByText('clone.drop_audio')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'clone.record' })).not.toBeInTheDocument();
+  expect(screen.getByText('reference.wav')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'clone.save_as_profile' })).toBeInTheDocument();
+  act(() => patchCloneSettings({ refText: 'Previous reference', instruct: 'whisper' }));
+
+  fireEvent.click(screen.getByRole('button', { name: 'clone.clear' }));
+  expect(screen.getByText('clone.drop_audio')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'clone.record' })).toBeInTheDocument();
+  expect(screen.queryByText('reference.wav')).not.toBeInTheDocument();
+  expect(cloneSettingsStore.state).toMatchObject({
+    refText: '', text: 'Keep this script', speed: 1.25, language: 'Cantonese', instruct: 'whisper',
+  });
 });

@@ -548,6 +548,13 @@ try {
 
   // Import a recorded Cantonese–English reference without any transcript.
   const draft = await scriptInput(page).inputValue();
+  const reference = referencePanel(page);
+  const audioInput = reference.locator('input[type="file"][accept^="audio/"]');
+  assert.equal(await audioInput.count(), 0);
+  await reference.getByRole('button', { name: 'Clear', exact: true }).click();
+  await audioInput.waitFor({ state: 'attached' });
+  await reference.getByRole('button', { name: 'Record', exact: true }).waitFor();
+  assert.equal(await scriptInput(page).inputValue(), draft);
   const transcribe = page.waitForResponse(response =>
     response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/transcribe',
   { timeout: 180000 });
@@ -561,6 +568,8 @@ try {
   const transcript = page.getByRole('textbox', { name: 'Transcript', exact: true });
   await pollUntil(async () => await transcript.isVisible() && await transcript.inputValue() === text.trim(),
     10000, 'The automatically transcribed text did not appear in the editable input');
+  assert.equal(await audioInput.count(), 0);
+  assert.equal(await reference.getByRole('button', { name: 'Record', exact: true }).count(), 0);
   assert(await transcript.isEditable(), 'The automatically filled reference transcript must be editable');
   assert.equal(await scriptInput(page).inputValue(), draft);
   await referencePanel(page).getByRole('button', { name: 'Transcript', exact: true }).click();
