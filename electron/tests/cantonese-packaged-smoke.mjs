@@ -87,6 +87,18 @@ async function verifyCloneColumns(page) {
   assert(script.y + script.height <= reference.y, 'Reference audio belongs directly below the script');
 }
 
+async function verifyHealthDuring(page, endpoint, start) {
+  const started = page.waitForRequest(request =>
+    request.method() === 'POST' && new URL(request.url()).pathname === endpoint);
+  await start();
+  await started;
+  const status = await page.evaluate(async () => {
+    const response = await fetch('/api/health', { signal: AbortSignal.timeout(3000) });
+    return response.status;
+  });
+  assert.equal(status, 200, `Health must answer during ${endpoint}`);
+}
+
 async function libraryInventory(root) {
   const files = await readdir(root, { recursive: true });
   return Promise.all(files.sort().map(async name => {
@@ -370,7 +382,7 @@ try {
   const synthesize = page.getByRole('button', { name: 'Synthesize audio', exact: true });
   await pollUntil(async () => (await synthesize.count()) > 0 && await synthesize.isEnabled(),
     60000, 'Installed OmniVoice did not unblock Clone');
-  await synthesize.click();
+  await verifyHealthDuring(page, '/api/generate', () => synthesize.click());
   // A saved take proves the UI submitted real synthesis and received its result.
   const audioPath = await pollUntil(() => page.evaluate(async () => {
     const response = await fetch('/api/history', { signal: AbortSignal.timeout(5000) }).catch(() => null);
@@ -558,8 +570,9 @@ try {
   const transcribe = page.waitForResponse(response =>
     response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/transcribe',
   { timeout: 180000 });
-  await referencePanel(page).locator('input[type="file"][accept^="audio/"]').setInputFiles(
-    resolve('electron/tests/fixtures/cantonese-english-reference.wav'));
+  await verifyHealthDuring(page, '/api/transcribe', () =>
+    audioInput.setInputFiles(resolve('electron/tests/fixtures/cantonese-english-reference.wav')));
+
   const transcription = await transcribe;
   assert.equal(transcription.status(), 200);
   const { text } = await transcription.json();

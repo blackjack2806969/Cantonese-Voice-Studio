@@ -50,15 +50,24 @@ export function useEngines(family?: 'tts'): TtsEnginesResult {
   const packagedTts = family === 'tts' && Boolean(window.voicestudio?.backend?.installOmniVoice);
   const query = useQuery({
     queryKey: packagedTts ? [...queryKeys.engines, 'tts'] : queryKeys.engines,
-    queryFn: async ({ signal }) => packagedTts
-      ? { tts: await apiJson<EngineFamilyState>('/engines/tts', {
-          signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
-        }) }
-      : getEngines(signal),
+    queryFn: async ({ signal }) => {
+      if (!packagedTts) return getEngines(signal);
+      const deadline = AbortSignal.timeout(15_000);
+      try {
+        return { tts: await apiJson<EngineFamilyState>('/engines/tts', {
+          signal: AbortSignal.any([signal, deadline]),
+        }) };
+      } catch (error) {
+        signal.throwIfAborted();
+        deadline.throwIfAborted();
+        throw error;
+      }
+    },
     retry: false,
     staleTime: ENGINES_STALE_MS,
     enabled: isBackendReachable(status.stage),
     refetchInterval: (query) =>
+      (!packagedTts || query.state.status === 'success') &&
       activeTtsReady(query.state.data) && (!packagedTts || query.state.data?.tts.model_installed === true)
         ? false : ENGINES_POLL_WHILE_UNREADY_MS,
   });

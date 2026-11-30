@@ -1104,7 +1104,7 @@ async def _phase_b(app: FastAPI) -> None:
     from core.db import init_db
 
     _startup_progress.begin_step("db_migrate")
-    init_db()
+    await asyncio.to_thread(init_db)
     # Network sharing is loopback-only by default; seed the (disabled) state
     # so the middleware and /system/network/state always have something to read.
     app.state.network_share = network_share.get_state()
@@ -1140,7 +1140,7 @@ async def _phase_b(app: FastAPI) -> None:
     # only; we never auto-run `xattr -cr`.
     try:
         from core import event_bus, gatekeeper_detect
-        status = gatekeeper_detect.quarantine_status()
+        status = await asyncio.to_thread(gatekeeper_detect.quarantine_status)
         if status.get("quarantined"):
             logger.warning(
                 "Gatekeeper quarantine detected on app bundle %s — "

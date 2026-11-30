@@ -380,3 +380,24 @@ physical Mac remains open.
   app, and publishes the assets after acceptance. v0.4.4 remains the fallback.
 - Two hosted ARM64 attempts ended before checkout because no runner was
   available. The v0.4.5 tag is pushed and publication is pending.
+
+## v0.4.6 — backend responsiveness candidate
+
+- Physical M1 Ultra evidence on 30 November reported stalls of 5.1–15.6 s.
+  Shared-library MLX Whisper transcribed successfully, OmniVoice loaded its
+  weights, and four renders completed (15.65 s cold, 3.02/2.84/2.80 s warm).
+  The prior day's runtime and ASR errors were not reproduced by those traces.
+- Database initialization, the macOS quarantine subprocess and the generation
+  runtime/weight probes now run on the existing asyncio executor. The readiness
+  route already uses FastAPI's thread pool, profile reconciliation has a
+  background worker, and reference inference already uses the guarded ASR
+  executor. The OmniVoice sidecar remains isolated.
+- Clone distinguishes checking, busy and timed-out requests from an explicit
+  unavailable runtime response. Failed checks resume polling, including after
+  previously successful checks. The 15-second deadline is unchanged.
+- Health misses for a live managed child keep it under observation without
+  restarting it. Explicit Restart and shared-library changes can restart it.
+  The supplied excerpts do not establish the trigger for each startup or the
+  stall stack frames. Physical Mac acceptance remains pending.
+- Targeted renderer/supervisor tests, type checking and locale checks passed.
+  Packaged CI adds bounded health checks during generation and transcription.

@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useEngines } from '@/hooks/use-engines';
+import type { OmniVoiceStatus } from '@/hooks/use-tts-readiness';
 import { SetUpLink } from '@/components/engine-notice';
 import type { CloneBlocker } from '@/lib/clone-readiness';
 import { openTake } from '@/lib/store/takes';
@@ -17,11 +18,13 @@ export function CloneReadinessNotice({
   blocker,
   demo,
   workspace = false,
+  omniVoiceStatus,
 }: {
   id: string;
   blocker: NonNullable<CloneBlocker>;
   demo: boolean;
   workspace?: boolean;
+  omniVoiceStatus?: OmniVoiceStatus;
 }) {
   const { t } = useTranslation();
   const { activeTts } = useEngines('tts');
@@ -45,7 +48,9 @@ export function CloneReadinessNotice({
                 ? 'tts_errors.upload_or_select'
                 : blocker === 'text'
                   ? 'tts_errors.enter_text'
-                  : 'preferences.loading',
+                  : omniVoiceStatus === 'busy' ? 'backend.unresponsive'
+                    : omniVoiceStatus === 'timeout' ? 'mobile.errors.timeout'
+                      : omniVoiceStatus === 'checking' ? 'setupHelp.checking' : 'preferences.loading',
         )}
       </span>
       {blocker === 'reference' && !workspace && (

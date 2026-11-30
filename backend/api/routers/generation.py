@@ -2070,9 +2070,9 @@ async def generate_speech(
     if cantonese_offline:
         from services.omnivoice_checkpoint import installed_omnivoice_checkpoint
 
-        if not backend_cls.is_available()[0]:
+        if not (await asyncio.to_thread(backend_cls.is_available))[0]:
             raise HTTPException(503, "OmniVoice runtime unavailable. Reinstall Cantonese Voice Studio from the DMG.")
-        if not installed_omnivoice_checkpoint():
+        if not await asyncio.to_thread(installed_omnivoice_checkpoint):
             raise HTTPException(503, "OmniVoice weights are missing or incomplete. Use Download OmniVoice in Clone or Settings.")
     if num_step is None:
         num_step = sampling_defaults.get("num_step", 16)
@@ -2172,7 +2172,7 @@ async def generate_speech(
         _model = await get_model()
     else:
         try:
-            ok, msg = backend_cls.is_available()
+            ok, msg = (True, "ready") if cantonese_offline else backend_cls.is_available()
         except Exception as exc:
             ok, msg = False, f"{type(exc).__name__}: {exc}"
         if not ok:

@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   modelInstalled: undefined as boolean | undefined,
   localReady: false,
   supportsCloning: true,
+  enginesError: null as DOMException | null,
   catalogueError: false,
   activeModel: 'k2-fsa/OmniVoice' as string | null,
 }));
@@ -35,9 +36,11 @@ vi.mock('./use-engines', () => ({
         ],
       },
     },
+    activeTts: { available: state.localReady },
     activeTtsReady: state.localReady,
     isLoading: false,
-    isError: false,
+    isError: Boolean(state.enginesError),
+    error: state.enginesError,
   }),
 }));
 
@@ -65,6 +68,7 @@ describe('local TTS readiness', () => {
       modelInstalled: undefined,
       localReady: false,
       supportsCloning: true,
+      enginesError: null,
       catalogueError: false,
       activeModel: 'k2-fsa/OmniVoice',
     });
@@ -107,10 +111,24 @@ describe('local TTS readiness', () => {
     expect(renderHook(() => useTtsReadiness()).result.current).toBe('loading');
   });
 
+  it('recovers from a timed-out refresh without reporting missing runtime', () => {
+    Object.assign(state, { cantonese: true, localReady: true, modelInstalled: true });
+    const check = renderHook(() => useTtsReadinessInfo('clone'));
+    state.enginesError = new DOMException('Timed out', 'TimeoutError');
+    check.rerender();
+    expect(check.result.current).toEqual({ blocker: 'loading', omniVoiceStatus: 'timeout' });
+    state.backendStage = 'unresponsive';
+    check.rerender();
+    expect(check.result.current).toEqual({ blocker: 'loading', omniVoiceStatus: 'busy' });
+    Object.assign(state, { backendStage: 'ready', enginesError: null });
+    check.rerender();
+    expect(check.result.current).toEqual({ blocker: null, omniVoiceStatus: 'ready' });
+  });
+
   it.each([
     [false, true, 'runtime', 'engine'],
     [true, false, 'model', 'engine'],
-    [true, undefined, 'runtime', 'engine'],
+    [true, undefined, 'checking', 'loading'],
     [true, true, 'ready', null],
   ] as const)('gates packaged synthesis with runtime %s and weights %s', (runtime, weights, status, blocker) => {
     Object.assign(state, { cantonese: true, localReady: runtime, modelInstalled: weights });

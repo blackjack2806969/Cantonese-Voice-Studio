@@ -302,7 +302,7 @@ export function ActionBar({
         <EngineSetupStatus setup={setup} id={readinessId} />
       ) : (
         blocker &&
-        !isGenerating && <CloneReadinessNotice id={readinessId} blocker={blocker} demo={demo} workspace={workspace} />
+        !isGenerating && <CloneReadinessNotice id={readinessId} blocker={blocker} demo={demo} workspace={workspace} omniVoiceStatus={setup.omniVoiceStatus} />
       )}
       {error && (
         <PipelineFailure

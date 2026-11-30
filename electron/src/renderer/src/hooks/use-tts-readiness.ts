@@ -8,7 +8,7 @@ import { isBackendReachable } from '@shared/utils/backendStage';
 import { isCantoneseStudio } from '@/lib/cantonese-studio';
 
 export type TtsReadinessBlocker = 'engine' | 'loading' | 'cloning' | null;
-type OmniVoiceStatus = 'checking' | 'runtime' | 'model' | 'ready' | null;
+export type OmniVoiceStatus = 'checking' | 'busy' | 'timeout' | 'runtime' | 'model' | 'ready' | null;
 
 /** Resolve the selected TTS engine and explicit local weights without loading either. */
 export function useTtsReadiness(
@@ -40,14 +40,23 @@ export function useTtsReadinessInfo(operation = 'tts'): {
   // the engine answers as soon as that job releases the event loop. Blocking
   // generation here is what left the workspace visible but unusable.
   if (!isBackendReachable(backend.stage) || engines.isLoading) {
-    if (packaged && ['failed', 'crashed', 'setup_required'].includes(backend.stage))
-      return { blocker: 'engine', omniVoiceStatus: 'runtime' };
     return { blocker: 'loading', omniVoiceStatus: packaged ? 'checking' : null };
   }
   if (packaged) {
-    if (engines.isError || activeEngine !== 'omnivoice' || !engines.activeTtsReady ||
-        typeof tts?.model_installed !== 'boolean')
+    if (backend.stage === 'unresponsive')
+      return { blocker: 'loading', omniVoiceStatus: 'busy' };
+    if (engines.isError)
+      return {
+        blocker: 'loading',
+        omniVoiceStatus: engines.error instanceof DOMException && engines.error.name === 'TimeoutError'
+          ? 'timeout' : 'checking',
+      };
+    if (activeEngine !== 'omnivoice' || typeof tts?.model_installed !== 'boolean')
+      return { blocker: 'loading', omniVoiceStatus: 'checking' };
+    if (engines.activeTts?.available === false)
       return { blocker: 'engine', omniVoiceStatus: 'runtime' };
+    if (!engines.activeTtsReady)
+      return { blocker: 'loading', omniVoiceStatus: 'checking' };
     return tts.model_installed
       ? { blocker: null, omniVoiceStatus: 'ready' }
       : { blocker: 'engine', omniVoiceStatus: 'model' };
