@@ -1104,7 +1104,10 @@ async def _phase_b(app: FastAPI) -> None:
     from core.db import init_db
 
     _startup_progress.begin_step("db_migrate")
-    await asyncio.to_thread(init_db)
+    # The data-directory lease must outlive the migration even if startup is cancelled.
+    migration = asyncio.create_task(asyncio.to_thread(init_db))
+    app.state.startup_migration = migration
+    await asyncio.shield(migration)
     # Network sharing is loopback-only by default; seed the (disabled) state
     # so the middleware and /system/network/state always have something to read.
     app.state.network_share = network_share.get_state()
@@ -1515,6 +1518,9 @@ async def _application_lifespan(app: FastAPI):
     # before Phase A began pays nothing.
     if _phase_a_started.is_set() and not _phase_a_finished.is_set():
         await asyncio.to_thread(_phase_a_finished.wait, 20.0)
+    migration = getattr(app.state, "startup_migration", None)
+    if migration is not None and not migration.done():
+        await asyncio.gather(migration, return_exceptions=True)
     await _wait_for_profile_reconcile_thread(app)
     await _wait_for_analytics_thread(app)
     try:
