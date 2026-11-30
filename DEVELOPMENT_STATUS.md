@@ -359,6 +359,13 @@ physical Mac remains open.
   focused regression tests passed locally. A Chromium fixture exercised the 960
   and 1280 pixel layouts, three-take generation controls, the dark Orchid palette
   and retention of the script after voice selection and reference replacement.
-- The [ARM64 build, installed-app acceptance and release job](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46417247128)
-  use the v0.4.4 tag. The initial v0.4.3 candidate was superseded before
-  publication. The v0.4.2 release remains available.
+- The [ARM64 build](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46417247128)
+  produced the DMG and ZIP. The [installed-app retest](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46423173995)
+  reused the build and passed the three-column and input-retention assertions,
+  offline synthesis of 1, 3 and 5 takes, local reference transcription, playback,
+  WAV export, native drag-out and Pitch Editor checks.
+- The [v0.4.4 pre-release](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.4)
+  includes the tested DMG, ZIP and a screenshot of the installed app. The
+  initial v0.4.3 candidate was superseded before publication. The
+  [v0.4.2 release](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.2)
+  remains available.
