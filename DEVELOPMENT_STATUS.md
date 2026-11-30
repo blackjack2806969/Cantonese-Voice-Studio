@@ -378,3 +378,5 @@ physical Mac remains open.
 - The [tagged ARM64 workflow](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46437587874)
   builds the installer, tests reference selection and clearing in the installed
   app, and publishes the assets after acceptance. v0.4.4 remains the fallback.
+- Two hosted ARM64 attempts ended before checkout because no runner was
+  available. The v0.4.5 tag is pushed and publication is pending.
