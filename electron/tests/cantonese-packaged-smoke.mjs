@@ -421,7 +421,10 @@ try {
       const historyFile = await verifyNativeDrag(page.getByRole('button', { name: 'Drag WAV file', exact: true }).first(), speech);
       assert.equal(historyFile, clonedDragFile, 'Clone and History must reuse the same unchanged WAV export');
     }
-    const editPitch = page.getByRole('button', { name: 'Edit Pitch', exact: true });
+    const take = origin === 'Clone'
+      ? recentTakes(page).getByRole('region', { name: 'Latest take' })
+      : page.getByRole('main');
+    const editPitch = take.getByRole('button', { name: 'Edit Pitch', exact: true });
     await editPitch.waitFor();
     await page.screenshot({
       path: resolve(captures, origin === 'Clone' ? 'ui-01-clone.png' : 'ui-04-history.png'),
