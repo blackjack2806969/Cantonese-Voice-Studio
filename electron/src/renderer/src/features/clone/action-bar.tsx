@@ -245,10 +245,12 @@ export function ActionBar({
   setup: shared,
   takeCount = 1,
   onTakeCountChange,
+  workspace = false,
 }: {
   setup?: EngineSetup;
   takeCount?: TakeCount;
   onTakeCountChange?: (count: TakeCount) => void;
+  workspace?: boolean;
 } = {}) {
   const { t } = useTranslation();
   const demo = useCloneDemo();
@@ -300,7 +302,7 @@ export function ActionBar({
         <EngineSetupStatus setup={setup} id={readinessId} />
       ) : (
         blocker &&
-        !isGenerating && <CloneReadinessNotice id={readinessId} blocker={blocker} demo={demo} />
+        !isGenerating && <CloneReadinessNotice id={readinessId} blocker={blocker} demo={demo} workspace={workspace} />
       )}
       {error && (
         <PipelineFailure
@@ -312,7 +314,7 @@ export function ActionBar({
         />
       )}
       {!demo && !isGenerating && <ExpressionTip />}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1 rounded-lg bg-background/50 p-1 ring-1 ring-border/50">
           <EngineLanguagePicker />
           <PresetVoicePicker />
@@ -322,7 +324,7 @@ export function ActionBar({
           <EmotionControls />
         </div>
 
-        <div className="relative ml-auto flex max-w-full flex-wrap items-center gap-2">
+        <div className={cn('relative ml-auto flex max-w-full flex-wrap items-center gap-2', workspace && 'w-full')}>
           {onTakeCountChange && !demo && !needsSetup && (
             <ToggleGroup
               aria-label={t('cloneTakes.countLabel')}
@@ -351,7 +353,10 @@ export function ActionBar({
           ) : (
             <Button
               size="lg"
-              className="h-10 w-60 max-w-full shrink-0 justify-between overflow-hidden rounded-lg ps-4 pe-2.5 shadow-sm transition-colors"
+              className={cn(
+                'h-10 max-w-full justify-between overflow-hidden rounded-lg ps-4 pe-2.5 shadow-sm transition-colors',
+                workspace ? 'min-w-52 flex-1' : 'w-60 shrink-0',
+              )}
               onClick={() => void generate(takeCount === 1 ? undefined : takeCount)}
               disabled={isGenerating || blocker !== null || (takeCount > 1 && queuedCount > 0)}
               aria-describedby={blocker ? readinessId : undefined}
@@ -438,7 +443,7 @@ export function ActionBar({
           ) : null}
         </div>
       </div>
-      {!demo && <GenerationQueue className="mt-4" />}
+      {!demo && !workspace && <GenerationQueue className="mt-4" />}
       {!demo && !needsSetup && (
         <QualityOffer text={script} isGenerating={isGenerating} className="mt-2 justify-end" />
       )}

@@ -128,16 +128,27 @@ jobs:
         with:
           name: Cantonese-Voice-Studio-macOS-arm64
           path: installers
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: Cantonese-packaged-test-evidence
+          path: evidence
       - name: Publish the verified macOS ARM64 prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease --latest=false \
             --title "Cantonese Voice Studio v${GITHUB_REF_NAME#cantonese-macos-} for macOS" \
-            --notes-file - installers/*.dmg installers/*arm64*.zip <<'NOTES'
-          The macOS app and installer now display **Cantonese Voice Studio** and use the original CAN Edition logo.
+            --notes-file - installers/*.dmg installers/*arm64*.zip evidence/clone-workspace.png <<NOTES
+          Clone now puts **Saved Voices**, the **script and reference audio**, and **History and generated takes** side by side. Select a voice, change its reference, generate 1, 3 or 5 takes, and play, export or drag out their WAVs in one workspace. Edit Pitch opens the existing Cantonese Pitch Editor for the selected audio.
 
-          Quit the previous build before opening the new app. The bundle identifier and data locations stay the same. Your existing OmniVoice weights, saved voices, settings and history remain in place.
+          **廣東話**：複製頁面並排顯示已儲存嘅聲線、稿件同參考音訊，以及歷史記錄同生成結果。可以喺同一頁面揀聲線、換參考音訊、生成 1、3 或 5 個版本，再逐個播放、匯出、拖出 WAV 或開啟音高編輯器。
+
+          Quit the previous build before opening the new app. Your model weights, saved voices, settings and history remain in place. [v0.4.2 fallback](https://github.com/$GITHUB_REPOSITORY/releases/tag/cantonese-macos-0.4.2)
+
+          [Packaged ARM64 CI](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [Corresponding source and build files](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA) · [Licence notices](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/LICENSE-NOTICE.md)
+
+          Physical Mac acceptance is pending.
 
           Built from [VoiceStudio](https://github.com/debpalash/VoiceStudio) and distributed with its licence and attribution notices. OmniVoice weights are for non-commercial use and the audio tokenizer has separate terms. The app uses ad-hoc signing and has no Developer ID notarization.
           NOTES
+          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false

@@ -63,6 +63,30 @@ function navigation(page) {
   return page.locator('[data-slot="workspace-navigation"]');
 }
 
+const savedVoices = page => page.getByRole('main').getByRole('complementary', { name: 'Saved voices', exact: true });
+const recentTakes = page => page.getByRole('main').getByRole('complementary', { name: 'History', exact: true });
+const scriptInput = page => page.locator('[data-clone-script]');
+const referencePanel = page => page.getByRole('region', { name: 'Reference recording', exact: true });
+
+async function verifyCloneColumns(page) {
+  const columns = [
+    savedVoices(page),
+    page.getByRole('region', { name: 'Voice cloning', exact: true }),
+    recentTakes(page),
+  ];
+  const [voices, center, history] = await Promise.all(columns.map(column => column.boundingBox()));
+  assert(voices && center && history, 'All three Clone columns must be visible together');
+  assert(voices.x < center.x && center.x < history.x);
+  assert.equal(voices.y, center.y);
+  assert.equal(history.y, center.y);
+  for (const sidebar of [columns[0], columns[2]]) {
+    assert.equal(await sidebar.locator(':scope > div').last().evaluate(el => getComputedStyle(el).overflowY), 'auto');
+  }
+  const script = await scriptInput(page).boundingBox();
+  const reference = await referencePanel(page).boundingBox();
+  assert(script.y + script.height <= reference.y, 'Reference audio belongs directly below the script');
+}
+
 async function libraryInventory(root) {
   const files = await readdir(root, { recursive: true });
   return Promise.all(files.sort().map(async name => {
@@ -201,8 +225,16 @@ try {
   await page.waitForURL('**/#/clone');
   const install = page.getByRole('button', { name: 'Download OmniVoice', exact: true });
   await install.waitFor();
-  await page.getByRole('main').getByRole('button', { name: 'Demo Voice', exact: true }).click();
-  await page.locator('[data-clone-script]').fill('你好，聽日見。See you tomorrow.');
+  await verifyCloneColumns(page);
+  const [width, height] = await window.evaluate(win => win.getSize());
+  await window.evaluate(win => win.setSize(960, win.getSize()[1]));
+  await page.waitForFunction(() => innerWidth <= 960);
+  await verifyCloneColumns(page);
+  await window.evaluate((win, size) => win.setSize(...size), [width, height]);
+  await scriptInput(page).fill('你好，聽日見。See you tomorrow.');
+  await savedVoices(page).getByRole('button', { name: 'Demo Voice', exact: true }).click();
+  assert.equal(await scriptInput(page).inputValue(), '你好，聽日見。See you tomorrow.');
+  assert.match(page.url(), /#\/clone$/);
   await install.waitFor();
   assert.equal(await page.getByRole('button', { name: 'Synthesize audio', exact: true }).count(), 0);
   const empty = await page.evaluate(async () => {
@@ -333,9 +365,8 @@ try {
   await licence.getByRole('button', { name: 'Withdraw acceptance' }).waitFor();
   await licence.getByRole('button', { name: 'Close', exact: true }).click();
   await licence.waitFor({ state: 'hidden' });
-  await page.getByRole('button', { name: 'Change voice', exact: true })
-    .getByText('Demo Voice', { exact: true }).waitFor();
-  await page.locator('[data-clone-script]').fill('你好，聽日見。See you tomorrow.');
+  await referencePanel(page).getByText('Demo Voice', { exact: true }).waitFor();
+  await scriptInput(page).fill('你好，聽日見。See you tomorrow.');
   const synthesize = page.getByRole('button', { name: 'Synthesize audio', exact: true });
   await pollUntil(async () => (await synthesize.count()) > 0 && await synthesize.isEnabled(),
     60000, 'Installed OmniVoice did not unblock Clone');
@@ -355,9 +386,13 @@ try {
   const speech = Buffer.from(take);
   assert(speech.length > 44 && speech.toString('ascii', 0, 4) === 'RIFF');
   await writeFile(resolve(captures, 'clone-generated.wav'), speech);
+  assert.equal(await scriptInput(page).inputValue(), '你好，聽日見。See you tomorrow.');
+  await referencePanel(page).getByText('Demo Voice', { exact: true }).waitFor();
+  await recentTakes(page).getByRole('region', { name: 'Latest take' }).getByRole('button', { name: 'Play', exact: true }).waitFor();
   await page.screenshot({ path: resolve(captures, 'clone-reused.png') });
   console.log('PASS: Clone generated and exported a mixed Cantonese–English WAV from the reused OmniVoice weights.');
-  const cloneDrag = page.getByRole('button', { name: 'Drag WAV file', exact: true }).first();
+  const cloneDrag = recentTakes(page).getByRole('region', { name: 'Latest take' })
+    .getByRole('button', { name: 'Drag WAV file', exact: true });
   const refusesUnrelatedFile = await page.evaluate(async () => {
     try {
       await window.voicestudio.files.prepareAudioDrag({ url: '/api/models', suggestedName: 'invalid.wav' });
@@ -423,8 +458,7 @@ try {
   await page.reload();
   const cloneLink = navigation(page).getByRole('link', { name: 'Clone', exact: true });
   await cloneLink.click();
-  await page.getByRole('button', { name: 'Change voice', exact: true })
-    .getByText('Demo Voice', { exact: true }).waitFor();
+  await referencePanel(page).getByText('Demo Voice', { exact: true }).waitFor();
   // Only the destination picker is replaced. Saving still runs through native IPC.
   await app.evaluate(({ dialog }, directory) => {
     dialog.showSaveDialog = async (...args) => ({
@@ -432,7 +466,7 @@ try {
       filePath: `${directory}/${args.at(-1).defaultPath}`,
     });
   }, captures);
-  const takeRow = (index, count) => page.locator('li[data-status="done"]').filter({
+  const takeRow = (index, count) => recentTakes(page).locator('li[data-status="done"]').filter({
     has: page.getByText(`Take ${index} of ${count}`, { exact: true }),
   });
   const completed = [];
@@ -480,8 +514,15 @@ try {
     }
     assert.equal(seeds.size, count, 'Each take should have a distinct returned seed');
     assert.equal(new Set(paths).size, count, 'Each take should have a distinct saved WAV');
+    assert.equal(await scriptInput(page).inputValue(), script);
+    await referencePanel(page).getByText('Demo Voice', { exact: true }).waitFor();
+    assert.match(page.url(), /#\/clone$/);
     const history = await page.evaluate(async () => (await fetch('/api/history')).json());
     assert(paths.every(path => history.some(take => take.audio_path === path)));
+    if (count === 3) {
+      await recentTakes(page).getByText('Take 1 of 3', { exact: true }).scrollIntoViewIfNeeded();
+      await page.screenshot({ path: resolve(captures, 'clone-workspace.png') });
+    }
     console.log(`PASS: ${count} offline takes, distinct seeds, History, playback and WAV export.`);
   }
   await page.evaluate(() => fetch('/api/system/flush-memory?unload_model=true', { method: 'POST' }));
@@ -503,11 +544,11 @@ try {
   console.log('PASS: each completed take opened independently in the pitch editor.');
 
   // Import a recorded Cantonese–English reference without any transcript.
-  await page.getByRole('button', { name: 'Change voice', exact: true }).click();
+  const draft = await scriptInput(page).inputValue();
   const transcribe = page.waitForResponse(response =>
     response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/transcribe',
   { timeout: 180000 });
-  await page.locator('input[type="file"][accept^="audio/"]').setInputFiles(
+  await referencePanel(page).locator('input[type="file"][accept^="audio/"]').setInputFiles(
     resolve('electron/tests/fixtures/cantonese-english-reference.wav'));
   const transcription = await transcribe;
   assert.equal(transcription.status(), 200);
@@ -518,6 +559,12 @@ try {
   await pollUntil(async () => await transcript.isVisible() && await transcript.inputValue() === text.trim(),
     10000, 'The automatically transcribed text did not appear in the editable input');
   assert(await transcript.isEditable(), 'The automatically filled reference transcript must be editable');
+  assert.equal(await scriptInput(page).inputValue(), draft);
+  await referencePanel(page).getByRole('button', { name: 'Transcript', exact: true }).click();
+  await transcript.waitFor({ state: 'hidden' });
+  await referencePanel(page).getByRole('button', { name: 'Transcript', exact: true }).click();
+  assert.equal(await transcript.inputValue(), text.trim());
+  await referencePanel(page).getByRole('button', { name: 'Save as voice profile', exact: true }).click();
   await page.getByRole('textbox', { name: 'Profile name', exact: true }).fill('Offline mixed reference');
   const savedVoice = page.waitForResponse(response =>
     response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/profiles');

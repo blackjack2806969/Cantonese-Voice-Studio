@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { QueueRow } from './generation-queue-row';
 
 /** The running take, the takes waiting behind it, and recent results. */
-export function GenerationQueue({ className }: { className?: string }) {
+export function GenerationQueue({ className, workspace = false }: { className?: string; workspace?: boolean }) {
   const { t } = useTranslation();
   const { queue, queuedCount, isGenerating, removeQueued, clearFinished, cancelAll } =
     useGenerateClone();
@@ -20,7 +20,7 @@ export function GenerationQueue({ className }: { className?: string }) {
       aria-label={t('generationQueue.title')}
       className={cn('rounded-lg bg-background/50 p-2 ring-1 ring-border/50', className)}
     >
-      <header className="flex items-center justify-between gap-2 px-2 pb-1">
+      <header className="flex flex-wrap items-center justify-between gap-x-2 px-2 pb-1">
         <h3 className="flex items-center gap-1.5 text-sm font-medium">
           <ListOrderedIcon aria-hidden="true" className="size-4 text-muted-foreground" />
           {t('generationQueue.title')}
@@ -41,11 +41,12 @@ export function GenerationQueue({ className }: { className?: string }) {
           )}
         </div>
       </header>
-      <ol className="max-h-56 space-y-0.5 overflow-y-auto overscroll-contain">
+      <ol className={workspace ? 'space-y-0.5' : 'max-h-56 space-y-0.5 overflow-y-auto overscroll-contain'}>
         {queue.map((item) => (
           <QueueRow
             key={item.id}
             item={item}
+            showWaveform={workspace}
             position={item.status === 'queued' ? (waiting += 1) : null}
             onRemove={removeQueued}
           />

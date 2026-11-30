@@ -38,11 +38,13 @@ export function QueueRow({
   item,
   position,
   onRemove,
+  showWaveform = false,
 }: {
   item: GenerationQueueItem;
   /** 1-based place in line for a waiting take. */
   position: number | null;
   onRemove: (id: string) => void;
+  showWaveform?: boolean;
 }) {
   const { t } = useTranslation();
   const Icon = STATUS_ICON[item.status];
@@ -82,9 +84,10 @@ export function QueueRow({
         {item.audioPath && (
           <div className="my-1 flex flex-wrap items-center gap-x-2">
             <WaveformPlayer
-              className="min-w-32 flex-1"
+              className={showWaveform ? 'mb-1 w-full' : 'min-w-32 flex-1'}
               compact
-              showWaveform={false}
+              showWaveform={showWaveform}
+              height={showWaveform ? 24 : undefined}
               src={audioUrl(item.audioPath)}
               source={item.id}
             />

@@ -16,10 +16,12 @@ export function CloneReadinessNotice({
   id,
   blocker,
   demo,
+  workspace = false,
 }: {
   id: string;
   blocker: NonNullable<CloneBlocker>;
   demo: boolean;
+  workspace?: boolean;
 }) {
   const { t } = useTranslation();
   const { activeTts } = useEngines('tts');
@@ -46,7 +48,7 @@ export function CloneReadinessNotice({
                   : 'preferences.loading',
         )}
       </span>
-      {blocker === 'reference' && (
+      {blocker === 'reference' && !workspace && (
         <div className="flex gap-1">
           <Button
             variant="ghost"

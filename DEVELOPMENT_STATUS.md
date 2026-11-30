@@ -341,3 +341,15 @@ physical Mac remains open.
   Direct Finder and individual DAW testing are pending.
 - [v0.4.2 pre-release](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.2)
   uses the tested DMG and ZIP. v0.4.1 is available as a fallback.
+
+## v0.4.3 — three-column Clone workspace
+
+- Saved voice selection and management on the left, script and reference audio
+  in the center, and recent history and generated takes on the right.
+- The existing reference upload and recorder stay available after choosing a
+  voice. The transcript can collapse, and an uploaded reference can be used
+  immediately or saved as a profile. Existing playback, WAV export, native WAV
+  dragging and Edit Pitch are available from the results column.
+- Packaged acceptance checks cover column order, retained inputs, collapsing the
+  editable transcript and completing the offline workflow from the workspace.
+  Physical Mac layout, microphone recording and external audio drops are pending.

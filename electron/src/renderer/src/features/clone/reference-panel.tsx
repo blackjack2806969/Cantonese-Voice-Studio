@@ -238,8 +238,10 @@ function ReferenceAsrInstall({
 }
 
 export function OptionalDetails({
+  compact = false,
   transcription,
 }: {
+  compact?: boolean;
   transcription?: ReturnType<typeof useReferenceTranscript>;
 }) {
   const { t } = useTranslation();
@@ -269,7 +271,7 @@ export function OptionalDetails({
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="rounded-lg bg-muted/30">
       <CollapsibleTrigger className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-[length:var(--text-label)] font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
-        {t('clone.optional_details')}
+        {t(compact ? 'clone.transcript' : 'clone.optional_details')}
         <ChevronDownIcon
           className={cn('size-3.5 transition-transform', open && 'rotate-180')}
           aria-hidden="true"
@@ -353,10 +355,12 @@ export function OptionalDetails({
 export function ReferencePanel({
   setup = false,
   hideSave = false,
+  compact = false,
   transcription,
 }: {
   setup?: boolean;
   hideSave?: boolean;
+  compact?: boolean;
   transcription?: ReturnType<typeof useReferenceTranscript>;
 } = {}) {
   const { t } = useTranslation();
@@ -374,18 +378,13 @@ export function ReferencePanel({
 
   return (
     <Card size="sm" className="rounded-none bg-transparent py-0 ring-0">
-      <CardContent className="flex flex-col gap-3 px-0 [container-type:inline-size]">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex flex-col gap-0.5">
-            {!hasReference && (
-              <span className="text-[length:var(--text-label)] text-muted-foreground">
-                {t('clone.reference_hint')}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {!hasReference ? <ReferenceSourcePicker /> : null}
+      <CardContent className={cn('flex flex-col px-0 [container-type:inline-size]', compact ? 'gap-2' : 'gap-3')}>
+        {!hasReference && (
+          <p className="text-[length:var(--text-label)] text-muted-foreground">
+            {t('clone.reference_hint')}
+          </p>
+        )}
+        {(compact || !hasReference) && <ReferenceSourcePicker compact={compact} />}
 
         {file ? (
           <div className="flex flex-col gap-2 rounded-lg bg-muted/30 p-3">
@@ -423,13 +422,16 @@ export function ReferencePanel({
 
         {profile ? (
           <>
-            <ProfileImageEditor profile={profile} />
+            {compact ? (
+              <p className="truncate text-sm font-medium" title={profile.name}>{profile.name}</p>
+            ) : <ProfileImageEditor profile={profile} />}
             {profile.ref_audio_path && (
               <WaveformPlayer
                 key={profile.audio_url ?? profile.id}
                 src={profileAudioUrl(profile.id, profile.audio_url)}
                 source="profile-reference"
-                height={56}
+                height={compact ? 36 : 56}
+                compact={compact}
               />
             )}
             <div>
@@ -445,11 +447,12 @@ export function ReferencePanel({
           </>
         ) : null}
 
-        {hasReference ? <OptionalDetails transcription={transcription} /> : null}
+        {hasReference ? <OptionalDetails compact={compact} transcription={transcription} /> : null}
 
         {file && !hideSave ? (
           saving ? (
             <SaveProfileForm
+              key={file.name + file.lastModified}
               file={file}
               transcribing={transcription?.state === 'busy'}
               onDone={() => setSaving(false)}

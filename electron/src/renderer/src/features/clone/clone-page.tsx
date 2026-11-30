@@ -11,7 +11,7 @@ import { TakeDetails } from './take-details';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from '@tanstack/react-router';
-import { HistoryIcon, AudioLinesIcon, ChevronDownIcon, PencilIcon, SearchIcon } from 'lucide-react';
+import { HistoryIcon, AudioLinesIcon, ChevronDownIcon, PencilIcon, SearchIcon, UsersRoundIcon } from 'lucide-react';
 import { isMac } from '@/components/bridge';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -32,6 +32,9 @@ import { isSynthesizeShortcut } from './synthesize-shortcut';
 import { useModelCatalogue } from '@/features/settings/model-catalogue-query';
 import { ModelLicense } from '@/features/settings/model-license';
 import { isCantoneseStudio } from '@/lib/cantonese-studio';
+import { RecentTakes, SavedVoices } from './voices-sidebar';
+import { GenerationQueue } from './generation-queue';
+import { SectionLabel } from './section-label';
 
 const DEMO_PROFILE_ID = 'demo0001';
 const DEMO_PROMPTED_KEY = 'omnivoice.demoClonePrompted';
@@ -121,6 +124,8 @@ export function ClonePage() {
     };
   }, [hasVoice, selectedId, reference.file]);
   const wasGenerating = useRef(false);
+  const voicesScroll = useRef<HTMLDivElement>(null);
+  const takesScroll = useRef<HTMLDivElement>(null);
   if (isGenerating) wasGenerating.current = true;
 
   useEffect(() => {
@@ -145,6 +150,126 @@ export function ClonePage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [demo, focused, generate, panel, takeCount]);
 
+  const licence = setup.omnivoice && (
+    <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+      <span>{t('engines.omnivoice_license')}</span>
+      {omniVoice && (
+        <ModelLicense
+          repoId={omniVoice.repo_id}
+          label="OmniVoice"
+          info={omniVoice.license_info}
+          acceptance={omniVoice.license_acceptance}
+        />
+      )}
+    </div>
+  );
+  const script = (
+    <ScriptPanel
+      compact={focused}
+      voiceName={selectedVoice?.name}
+      coachmark={showDemoCoachmark ? t('demo.clone_coachmark') : undefined}
+      onUserEdit={() => setShowDemoCoachmark(false)}
+    />
+  );
+  const inspector = editingProfile ? (
+    <WorkspacePane
+      layout="editor"
+      title={t('paneActions.edit')}
+      icon={PencilIcon}
+      onClose={() => setWorkspace({ editingProfileId: null })}
+      className={focused ? 'absolute inset-y-0 right-0 z-30' : undefined}
+    >
+      <EditProfile
+        key={editingProfile.id}
+        profile={editingProfile}
+        onDone={() => setWorkspace({ editingProfileId: null })}
+      />
+    </WorkspacePane>
+  ) : selectedTake ? (
+    <WorkspacePane
+      title={t('clone.history_title')}
+      icon={HistoryIcon}
+      onClose={() => openTake(null)}
+      className={focused ? 'absolute inset-y-0 right-0 z-30' : undefined}
+    >
+      <TakeDetails key={selectedTake.id} item={selectedTake} />
+    </WorkspacePane>
+  ) : null;
+  const liveStatus = (
+    <div className="sr-only" role="status" aria-live="polite">
+      {isGenerating
+        ? t('clone.generating_status')
+        : wasGenerating.current
+          ? t('clone.generating_done_status')
+          : null}
+    </div>
+  );
+
+  if (focused) {
+    return (
+      <div className="flex h-full min-h-0 flex-col overflow-hidden">
+        <header className="workspace-titlebar flex shrink-0 items-center gap-2 border-b border-border/55 px-4">
+          <SidebarToggle />
+          <h1 className="truncate text-sm font-medium">{t('clone.title')}</h1>
+        </header>
+        <div className="relative grid min-h-0 flex-1 grid-cols-[clamp(8rem,19%,14rem)_minmax(0,1fr)_clamp(14rem,32%,24rem)] overflow-hidden">
+          <aside aria-label={t('clone.saved_profiles')} className="flex min-h-0 min-w-0 flex-col border-e border-border/55 bg-sidebar/45">
+            <h2 className="flex items-center gap-2 px-3 py-3 text-sm font-semibold">
+              <UsersRoundIcon aria-hidden="true" className="size-4 shrink-0 text-primary" />
+              {t('clone.saved_profiles')}
+            </h2>
+            <div ref={voicesScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <SavedVoices scrollRef={voicesScroll} onSelected={finishChoice} />
+            </div>
+          </aside>
+          <section aria-label={t('clone.title')} className="flex min-h-0 min-w-0 flex-col">
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+              {script}
+              <section aria-label={t('clone.reference_audio')} className="shrink-0 space-y-2 rounded-lg border border-border/55 p-3">
+                <SectionLabel>
+                  <AudioLinesIcon aria-hidden="true" />
+                  {t('clone.reference_audio')}
+                </SectionLabel>
+                <ReferencePanel compact transcription={transcription} />
+              </section>
+              {licence}
+            </div>
+            <div className="shrink-0 border-t border-border/55 bg-background p-3">
+              <ActionBar setup={setup} takeCount={takeCount} onTakeCountChange={setTakeCount} workspace />
+            </div>
+          </section>
+          <aside aria-label={t('tone.history')} className="flex min-h-0 min-w-0 flex-col border-s border-border/55 bg-sidebar/45">
+            <div className="flex items-center justify-between gap-1 px-3 py-2">
+              <h2 className="flex items-center gap-2 text-sm font-semibold">
+                <HistoryIcon aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                {t('tone.history')}
+              </h2>
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => runRendererTask('Open take history', () => navigate({ to: '/history' }))}
+              >
+                {t('tone.history')}
+              </Button>
+            </div>
+            <div ref={takesScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <OutputPanel compact />
+              <GenerationQueue className="m-2" workspace />
+              <RecentTakes
+                scrollRef={takesScroll}
+                selectedId={selectedTake?.id}
+                onOpen={openTake}
+                workspace
+              />
+            </div>
+          </aside>
+          {inspector}
+        </div>
+        {liveStatus}
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-full min-h-0 overflow-hidden">
       <div className="flex min-w-0 flex-1">
@@ -164,7 +289,7 @@ export function ClonePage() {
               <h1 className="truncate text-sm font-medium">{t('clone.title')}</h1>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              {!focused && <Button
+              <Button
                 variant="ghost"
                 size="icon-sm"
                 aria-label={t('preferences.search')}
@@ -172,38 +297,22 @@ export function ClonePage() {
                 onClick={() => window.dispatchEvent(new Event('voicestudio:commands'))}
               >
                 <SearchIcon />
-              </Button>}
+              </Button>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  if (focused) {
-                    runRendererTask('Open take history', () => navigate({ to: '/history' }));
-                    return;
-                  }
                   setLibraryTab('takes');
                   setWorkspace({ libraryOpen: true });
                 }}
               >
                 <HistoryIcon data-icon="inline-start" />
-                {t(focused ? 'tone.history' : 'clone.history_title')}
+                {t('clone.history_title')}
               </Button>
             </div>
           </header>
           <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-5 overflow-y-auto px-6 pt-6 pb-4">
-            {setup.omnivoice && (
-              <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <span>{t('engines.omnivoice_license')}</span>
-                {omniVoice && (
-                  <ModelLicense
-                    repoId={omniVoice.repo_id}
-                    label="OmniVoice"
-                    info={omniVoice.license_info}
-                    acceptance={omniVoice.license_acceptance}
-                  />
-                )}
-              </div>
-            )}
+            {licence}
             {/* With the composer on screen, its primary action is the setup instead. */}
             {(choosingVoice || savingUpload || demo) && !isGenerating && (
               <EngineSetupNotice setup={setup} />
@@ -214,7 +323,7 @@ export function ClonePage() {
                 onBack={
                   hasVoice
                     ? finishChoice
-                    : focused ? undefined : () => runRendererTask('Leave voice selection', () => navigate({ to: '/' }))
+                    : () => runRendererTask('Leave voice selection', () => navigate({ to: '/' }))
                 }
               />
             ) : savingUpload && reference.file ? (
@@ -270,11 +379,7 @@ export function ClonePage() {
                     {t('cloneFlow.voice_sample')}
                   </Button>
                 </div>
-                <ScriptPanel
-                  voiceName={selectedVoice?.name}
-                  coachmark={showDemoCoachmark ? t('demo.clone_coachmark') : undefined}
-                  onUserEdit={() => setShowDemoCoachmark(false)}
-                />
+                {script}
               </>
             )}
           </div>
@@ -282,39 +387,13 @@ export function ClonePage() {
             <SynthesisDock output={<OutputPanel />}>
               <div className="mx-auto w-full max-w-4xl px-6 pb-4">
                 <div className="glass-panel composer-surface rounded-xl border border-border/60 bg-muted/30 p-2.5 shadow-[0_2px_12px_rgb(0_0_0/4%)]">
-                  <ActionBar
-                    setup={setup}
-                    takeCount={takeCount}
-                    onTakeCountChange={focused ? setTakeCount : undefined}
-                  />
+                  <ActionBar setup={setup} />
                 </div>
               </div>
             </SynthesisDock>
           )}
         </section>
-        {editingProfile && (
-          <WorkspacePane
-            layout="editor"
-            title={t('paneActions.edit')}
-            icon={PencilIcon}
-            onClose={() => setWorkspace({ editingProfileId: null })}
-          >
-            <EditProfile
-              key={editingProfile.id}
-              profile={editingProfile}
-              onDone={() => setWorkspace({ editingProfileId: null })}
-            />
-          </WorkspacePane>
-        )}
-        {!editingProfile && selectedTake && (
-          <WorkspacePane
-            title={t('clone.history_title')}
-            icon={HistoryIcon}
-            onClose={() => openTake(null)}
-          >
-            <TakeDetails item={selectedTake} />
-          </WorkspacePane>
-        )}
+        {inspector}
         {!editingProfile && panel && !choosingVoice && !savingUpload && (
           <WorkspacePane
             collapsible
@@ -326,13 +405,7 @@ export function ClonePage() {
           </WorkspacePane>
         )}
       </div>
-      <div className="sr-only" role="status" aria-live="polite">
-        {isGenerating
-          ? t('clone.generating_status')
-          : wasGenerating.current
-            ? t('clone.generating_done_status')
-            : null}
-      </div>
+      {liveStatus}
     </div>
   );
 }

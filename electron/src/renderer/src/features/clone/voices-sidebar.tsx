@@ -1,4 +1,6 @@
 import { DragAudioButton } from '@/components/drag-audio-button';
+import { SaveAudioButton } from '@/components/save-audio-button';
+import { WaveformPlayer } from '@/components/waveform-player';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { PlayInDockButton } from '@/components/now-playing-dock';
 import { takePlaybackKind } from '@/lib/audio/playback-kind';
@@ -32,7 +34,7 @@ import {
   useToggleStarred,
 } from '@/hooks/use-history';
 import { useDeleteProfile, useProfiles } from '@/hooks/use-profiles';
-import { audioUrl } from '@/lib/api/client';
+import { audioMp3Url, audioUrl } from '@/lib/api/client';
 import { fullTake } from '@/lib/api/history';
 import type { HistoryItem, Profile } from '@/lib/api/types';
 import { setCloneSetting, useCloneSetting } from '@/lib/store/clone-settings';
@@ -146,7 +148,8 @@ export function SavedVoices({
     }
     selectCloneProfile(profile);
     onSelected?.();
-    runRendererTask('Reuse take in voice cloning', () => navigate({ to: '/clone' }));
+    if (pathname !== '/clone')
+      runRendererTask('Reuse take in voice cloning', () => navigate({ to: '/clone' }));
   };
 
   const confirmDelete = async () => {
@@ -341,7 +344,7 @@ export function SavedVoices({
                         editingProfileId: profile.id,
                         panel: null,
                       });
-                      if (!library)
+                      if (!library && pathname !== '/clone')
                         runRendererTask('Use saved voice in cloning', () =>
                           navigate({ to: '/clone' }),
                         );
@@ -384,6 +387,7 @@ export function SavedVoices({
 
 interface TakeRowProps {
   item: HistoryItem;
+  workspace?: boolean;
   onOpen?: (item: HistoryItem) => void;
   selectedId?: string | null;
   onStar: (item: HistoryItem) => void;
@@ -391,7 +395,7 @@ interface TakeRowProps {
   onDelete: (item: HistoryItem) => void;
 }
 
-function TakeRow({ item, onOpen, selectedId, onStar, onReuse, onDelete }: TakeRowProps) {
+function TakeRow({ item, workspace = false, onOpen, selectedId, onStar, onReuse, onDelete }: TakeRowProps) {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const starred = Boolean(item.starred);
@@ -406,7 +410,8 @@ function TakeRow({ item, onOpen, selectedId, onStar, onReuse, onDelete }: TakeRo
   return (
     <div
       className={cn(
-        'group relative flex h-9 min-w-0 items-center rounded-lg px-2 transition-[background-color,box-shadow,backdrop-filter] duration-150 hover:bg-sidebar-accent/60 hover:shadow-[inset_0_1px_0_rgb(255_255_255/7%),0_6px_18px_rgb(0_0_0/9%)] hover:ring-1 hover:ring-inset hover:ring-sidebar-border/50 hover:backdrop-blur-xl',
+        'group relative flex min-w-0 items-center rounded-lg px-2 hover:bg-sidebar-accent/60',
+        workspace ? 'flex-wrap gap-y-1 border border-border/45 py-1.5' : 'h-9',
         active && 'bg-sidebar-accent',
       )}
     >
@@ -424,7 +429,10 @@ function TakeRow({ item, onOpen, selectedId, onStar, onReuse, onDelete }: TakeRo
             runRendererTask('Open cloned take', () => navigate({ to: '/clone' }));
           }
         }}
-        className="flex h-full min-w-0 flex-1 items-center gap-2 rounded text-left text-[length:var(--text-label)] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className={cn(
+          'flex min-w-0 items-center gap-2 rounded text-left text-[length:var(--text-label)] outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          workspace ? 'w-full py-1' : 'h-full flex-1',
+        )}
         title={[
           item.text,
           workspaceLabel,
@@ -439,9 +447,19 @@ function TakeRow({ item, onOpen, selectedId, onStar, onReuse, onDelete }: TakeRo
         )}
         <span className="truncate">{displayTitle(item.text)}</span>
       </button>
-      <div className={cn('flex shrink-0 items-center gap-0.5', !onOpen &&
+      {workspace && item.audio_path && (
+        <WaveformPlayer
+          className="w-full"
+          compact
+          height={24}
+          src={audioUrl(item.audio_path)}
+          source={'clone-history-' + item.id}
+          durationHint={item.duration_seconds ?? undefined}
+        />
+      )}
+      <div className={cn('flex shrink-0 items-center gap-0.5', workspace && 'ms-auto max-w-full flex-wrap', !onOpen &&
         'pointer-events-none absolute right-1 z-10 rounded-md bg-sidebar bg-[linear-gradient(var(--sidebar-accent),var(--sidebar-accent))] p-0.5 opacity-0 shadow-sm ring-1 ring-sidebar-border/50 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100')}>
-        {item.audio_path && (
+        {!workspace && item.audio_path && (
           <PlayInDockButton
             src={audioUrl(item.audio_path)}
             source={'take-' + item.id}
@@ -452,6 +470,14 @@ function TakeRow({ item, onOpen, selectedId, onStar, onReuse, onDelete }: TakeRo
         )}
         {onOpen && item.audio_path && <DragAudioButton url={audioUrl(item.audio_path)} suggestedName={item.audio_path} />}
         {onOpen && item.audio_path && <EditPitchButton compact audioPath={item.audio_path} />}
+        {workspace && item.audio_path && (
+          <SaveAudioButton
+            url={audioUrl(item.audio_path)}
+            mp3Url={audioMp3Url(item.audio_path)}
+            suggestedName={`voicestudio-${item.id}.wav`}
+            iconOnly
+          />
+        )}
         <Button
           variant="ghost"
           size="icon-xs"
@@ -522,11 +548,12 @@ function VirtualTakes({ items, scrollRef, rowProps }: VirtualTakesProps) {
 
 interface RecentTakesProps {
   scrollRef: RefObject<HTMLDivElement | null>;
+  workspace?: boolean;
   onOpen?: TakeRowProps['onOpen'];
   selectedId?: TakeRowProps['selectedId'];
 }
 
-export function RecentTakes({ scrollRef, onOpen, selectedId }: RecentTakesProps) {
+export function RecentTakes({ scrollRef, workspace = false, onOpen, selectedId }: RecentTakesProps) {
   const { t } = useTranslation();
   const history = useHistory();
   const deleteItem = useDeleteHistoryItem();
@@ -535,7 +562,7 @@ export function RecentTakes({ scrollRef, onOpen, selectedId }: RecentTakesProps)
   const [filter, setFilter] = useState<'all' | 'clone' | 'design' | 'starred'>('all');
   const [confirmClear, setConfirmClear] = useState(false);
 
-  const items = useMemo(() => {
+  const filtered = useMemo(() => {
     const all = (history.data ?? []).filter(
       (item) => !item.mode || item.mode === 'clone' || (!onOpen && item.mode === 'design'),
     );
@@ -544,8 +571,10 @@ export function RecentTakes({ scrollRef, onOpen, selectedId }: RecentTakesProps)
     if (filter === 'design') return all.filter((item) => item.mode === 'design');
     return all;
   }, [history.data, filter, onOpen]);
+  const items = workspace ? filtered.slice(0, 12) : filtered;
 
   const rowProps: Omit<TakeRowProps, 'item'> = {
+    workspace,
     onOpen,
     selectedId,
     onStar: (item) => toggleStarred.mutate({ id: item.id, starred: !item.starred }),

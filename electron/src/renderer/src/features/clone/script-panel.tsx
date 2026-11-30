@@ -22,10 +22,11 @@ import { cn } from '@/lib/utils';
 import { SectionLabel } from './section-label';
 
 export function ScriptPanel({
+  compact = false,
   voiceName,
   coachmark,
   onUserEdit,
-}: { voiceName?: string; coachmark?: string; onUserEdit?: () => void } = {}) {
+}: { compact?: boolean; voiceName?: string; coachmark?: string; onUserEdit?: () => void } = {}) {
   const { t } = useTranslation();
   const text = useCloneSetting('text');
   const { activeTts } = useEngines('tts');
@@ -144,9 +145,9 @@ export function ScriptPanel({
   }, [insertOpen]);
 
   return (
-    <section className="flex min-h-64 flex-1 flex-col">
+    <section className={cn('flex flex-col', compact ? 'min-h-52 shrink-0 rounded-lg border border-border/55 px-3 py-2' : 'min-h-64 flex-1')}>
       <div className="flex min-h-0 flex-1 flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <SectionLabel>
             <AlignLeftIcon aria-hidden="true" />
             {t('clone.text_label')}
