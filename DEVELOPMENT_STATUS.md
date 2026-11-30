@@ -381,7 +381,7 @@ physical Mac remains open.
 - Two hosted ARM64 attempts ended before checkout because no runner was
   available. The v0.4.5 tag is pushed and publication is pending.
 
-## v0.4.6 — backend responsiveness candidate
+## v0.4.7 — backend responsiveness candidate
 
 - Physical M1 Ultra evidence on 30 November reported stalls of 5.1–15.6 s.
   Shared-library MLX Whisper transcribed successfully, OmniVoice loaded its
@@ -404,3 +404,5 @@ physical Mac remains open.
 - All seven offline-policy tests passed locally with loopback socket access.
   The startup reconciliation suite requires Pillow, absent from the local
   pitch-test environment, and is included in the macOS CI gate.
+- The migration task retains the data-directory lease through shutdown. The
+  earlier v0.4.6 candidate was superseded before publication.
