@@ -355,9 +355,10 @@ physical Mac remains open.
 - Packaged acceptance checks cover column order, retained inputs, collapsing the
   editable transcript and completing the offline workflow from the workspace.
   Physical Mac layout, microphone recording and external audio drops are pending.
-- Electron type checking, locale checks, the Cantonese renderer build and 225
+- Electron type checking, locale checks, the Cantonese renderer build and 228
   focused regression tests passed locally. A Chromium fixture exercised the 960
   and 1280 pixel layouts, three-take generation controls, the dark Orchid palette
   and retention of the script after voice selection and reference replacement.
-- The initial v0.4.3 candidate was superseded before publication. The v0.4.2
-  release remains available.
+- The [ARM64 build, installed-app acceptance and release job](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46417247128)
+  use the v0.4.4 tag. The initial v0.4.3 candidate was superseded before
+  publication. The v0.4.2 release remains available.
