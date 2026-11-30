@@ -406,3 +406,10 @@ physical Mac remains open.
 - The migration task retains the data-directory lease through shutdown. The
   earlier v0.4.6 candidate was superseded before publication.
 - [macOS ARM64 CI](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46449336862) checks the installed DMG before publication.
+- Local validation also passed 261 focused Electron tests, TypeScript and locale
+  checks, and an isolated check that startup cancellation leaves a blocked
+  migration joinable.
+- Both the macOS 15 and [macOS 26 ARM64 run](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46452373090)
+  ended before checkout because GitHub could not assign a hosted runner.
+  Packaged validation and v0.4.7 publication are pending. The v0.4.5 retry
+  encountered the same capacity limit. v0.4.4 remains the working fallback.
