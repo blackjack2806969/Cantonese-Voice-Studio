@@ -402,7 +402,7 @@ physical Mac remains open.
 - Targeted renderer/supervisor tests, type checking and locale checks passed.
   Packaged CI adds bounded health checks during generation and transcription.
 - All seven offline-policy tests passed locally with loopback socket access.
-  The startup reconciliation suite requires Pillow, absent from the local
-  pitch-test environment, and is included in the macOS CI gate.
+  All 14 startup reconciliation tests passed locally in deferred-startup mode.
 - The migration task retains the data-directory lease through shutdown. The
   earlier v0.4.6 candidate was superseded before publication.
+- [macOS ARM64 CI](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46449336862) checks the installed DMG before publication.
