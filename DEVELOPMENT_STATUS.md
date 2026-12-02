@@ -442,3 +442,13 @@ physical Mac remains open.
 - Clone's Show log action opens the existing local Logs viewer and Copy visible
   log control in place. Startup Copy Diagnostics remains available before
   readiness. The packaged smoke exercises the viewer and native clipboard.
+- [Packaged ARM64 acceptance](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46836389001)
+  passed with the exact existing DMG after fixing an asynchronous clipboard
+  read in the test harness. The installed app loaded its first renderer in
+  3.72 s and reported backend health ready in 13.19 s from launch. The initial
+  runner measured 6.24 s and 20.38 s respectively. CI verified local log display
+  and native Copy Log, offline synthesis and transcription, native drag-out
+  and Pitch Editor. No application rebuild was required for the retest.
+- [Candidate DMG and ZIP](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46832783752/artifacts/15582261139)
+  were retained. No release was published. Physical M1 Ultra startup versus
+  v0.4.4 and a full packaged upgrade with existing user data remain pending.
