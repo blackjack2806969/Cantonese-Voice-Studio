@@ -59,6 +59,7 @@ export interface BackendStatus {
   /** The local engine crashed and can be started again on CPU (`backend.restartOnCpu`). */
   cpuRestartAvailable?: boolean;
   stage: BackendStage;
+  startupStep?: string;
   setupIssue?:
     | 'space'
     | 'access'

@@ -5,7 +5,7 @@ import i18n from '@/i18n';
 import type { BackendStatus } from '../../../preload/index.d';
 import { BackendGate, delimitedDiagnostic } from './backend-gate';
 
-const { backendStatus, platform, bridgeStub } = vi.hoisted(() => ({
+const { backendStatus, platform, bridgeStub, cantonese } = vi.hoisted(() => ({
   bridgeStub: { current: null as unknown },
   backendStatus: {
     stage: 'setup_required',
@@ -20,11 +20,14 @@ const { backendStatus, platform, bridgeStub } = vi.hoisted(() => ({
     runtimeRegion: 'auto',
   } as BackendStatus,
   platform: { current: 'linux' },
+  cantonese: { current: false },
 }));
 
 vi.mock('@/hooks/use-backend-status', () => ({
   useBackendStatus: () => backendStatus,
 }));
+
+vi.mock('@/lib/cantonese-studio', () => ({ isCantoneseStudio: () => cantonese.current }));
 
 vi.mock('./bridge', () => ({
   getBridge: () => bridgeStub.current,
@@ -35,6 +38,8 @@ vi.mock('./bridge', () => ({
 
 beforeEach(() => {
   bridgeStub.current = null;
+  cantonese.current = false;
+  delete backendStatus.startupStep;
   onlineManager.setOnline(true);
   backendStatus.stage = 'setup_required';
   backendStatus.elapsedMs = 0;
@@ -1216,5 +1221,27 @@ it('offers independent diagnostic consent before setup and keeps the choice thro
     expect(screen.getByRole('switch', { name: i18n.t('diagnostics.title') })).not.toBeChecked();
   } finally {
     localStorage.removeItem('voicestudio.setup.analytics-consent.v1');
+  }
+});
+
+it('shows the startup milestone and copies a fresh local log while the workspace is gated', async () => {
+  cantonese.current = true;
+  backendStatus.stage = 'starting';
+  backendStatus.startupStep = 'Preparing database…';
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  bridgeStub.current = {
+    backend: { getStatus: async () => ({ ...backendStatus, logTail: ['Database startup diagnostic'] }) },
+  };
+  try {
+    render(<BackendGate><div>workspace</div></BackendGate>);
+    expect(screen.getByText('Preparing database…')).toBeVisible();
+    expect(screen.queryByText('workspace')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('backend.copy_diagnostics') }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Database startup diagnostic')));
+  } finally {
+    if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);
+    else Reflect.deleteProperty(navigator, 'clipboard');
   }
 });

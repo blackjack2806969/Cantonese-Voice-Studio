@@ -65,7 +65,7 @@ jobs:
           env -u VOICESTUDIO_CANTONESE_BUILD node electron/tests/dmg-window.test.mjs
           bun run --cwd electron typecheck
           cd electron
-          bun x vitest run src/main/app-identity.test.ts src/renderer/src/features/tools/lexical-pitch.test.tsx src/main/cantonese-offline.test.ts src/main/ipc-registry.test.ts src/main/backend-supervise.test.ts src/renderer/src/hooks/use-tts-readiness.test.tsx src/renderer/src/hooks/use-generate.test.tsx src/renderer/src/features/clone/action-bar.test.tsx src/renderer/src/components/engine-notice.test.tsx src/renderer/src/hooks/use-reference-transcript.test.ts
+          bun x vitest run src/main/app-identity.test.ts src/renderer/src/features/tools/lexical-pitch.test.tsx src/main/cantonese-offline.test.ts src/main/ipc-registry.test.ts src/main/backend-supervise.test.ts src/main/backend-startup-budget.test.ts src/main/backend-startup-failure.test.ts src/renderer/src/components/backend-gate.test.tsx src/renderer/src/hooks/use-tts-readiness.test.tsx src/renderer/src/hooks/use-generate.test.tsx src/renderer/src/features/clone/action-bar.test.tsx src/renderer/src/components/engine-notice.test.tsx src/renderer/src/hooks/use-reference-transcript.test.ts
           bun run build
           bun run build:web
           bun x electron-builder --config electron-builder.config.mjs --mac --arm64 --publish never
@@ -139,7 +139,7 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease --latest=false \
             --title "Cantonese Voice Studio v${GITHUB_REF_NAME#cantonese-macos-} for macOS" \
             --notes-file - installers/*.dmg installers/*arm64*.zip evidence/clone-workspace.png <<NOTES
-          The app now distinguishes temporary backend stalls and timed-out readiness checks from a failed OmniVoice runtime probe. Readiness checks retry automatically. Startup database initialization and the macOS quarantine probe run off the health endpoint's event loop, as do the runtime and checkpoint probes before generation.
+          Startup now shows the backend's current phase and offers local diagnostics before the workspace opens. Health probe access logs can no longer extend a stalled startup.
 
           Quit the previous build before opening the new app. Your model weights, saved voices, settings and history remain in place. [v0.4.4 fallback](https://github.com/$GITHUB_REPOSITORY/releases/tag/cantonese-macos-0.4.4)
 

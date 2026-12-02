@@ -569,7 +569,8 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
         callback({ cancel: !localRuntimeUrl(details.url) });
       });
       electronApp.setAppUserModelId(APP_ID);
-      if (app.isPackaged) {
+      const configureTerminal = () => {
+        if (!app.isPackaged) return;
         try {
           setUpTerminalCommand(
             terminalCommandOptions(),
@@ -583,6 +584,8 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
           );
         }
       }
+      const deferTerminal = !headlessOwner && process.env.VOICESTUDIO_CANTONESE_BUNDLED === '1';
+      if (!deferTerminal) configureTerminal();
       if (headlessOwner && process.platform === 'darwin') app.dock?.hide();
       if (process.platform === 'darwin') installMacApplicationMenu(app, Menu, __APP_VERSION__);
       installRendererPermissions(session.defaultSession, process.env.ELECTRON_RENDERER_URL);
@@ -688,7 +691,15 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
         stopUpdateChecks();
         closeUpdateIpc();
       };
-      if (!headlessOwner) mainWindow = createWindow();
+      if (!headlessOwner) {
+        mainWindow = createWindow();
+        if (deferTerminal) {
+          mainWindow.once('ready-to-show', () => {
+            console.info(`[startup] First window ready to show at ${process.uptime().toFixed(2)}s`);
+            setImmediate(configureTerminal);
+          });
+        }
+      }
       if (launchIntent.checkUpdates) handleLaunch(launchIntent);
       const icon = nativeImage.createFromPath(brandIconPath('icon-macos.png'));
       if (process.platform === 'darwin') app.dock?.setIcon(icon);

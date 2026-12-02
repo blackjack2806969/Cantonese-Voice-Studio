@@ -264,8 +264,14 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
   };
 
   const copyDiagnostics = async () => {
-    const text = scrubText([status.message, ...status.logTail].filter(Boolean).join('\n'));
     try {
+      const current = await getBridge()?.backend.getStatus?.() ?? status;
+      const text = scrubText([
+        `${current.stage} · ${Math.floor(current.elapsedMs / 1000)}s · port ${current.port}`,
+        current.startupStep,
+        current.message,
+        ...current.logTail,
+      ].filter(Boolean).join('\n'));
       await navigator.clipboard.writeText(text);
       setDiagnosticsCopied(true);
     } catch {
@@ -384,6 +390,9 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
               >
                 {stageText}
               </h1>
+              {running && status.startupStep && (
+                <p className="text-sm text-muted-foreground" role="status">{status.startupStep}</p>
+              )}
               {problemText ? (
                 <p
                   className={cn(
@@ -497,7 +506,7 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
           {!focused && failed && !status.remote ? <ExistingPythonSettings onlyWhenSelected /> : null}
 
           {/* 3. The one primary action, then the two disclosures. */}
-          {setup || failed || canTroubleshoot ? (
+          {setup || failed || canTroubleshoot || (focused && running) ? (
             <div className="flex flex-wrap items-center gap-2">
               {wrongArchitecture ? (
                 <ExternalLink href={RELEASES_URL} variant="secondary">
@@ -592,6 +601,12 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
                   )}
                 </>
               ) : null}
+              {focused && running && (
+                <Button variant="outline" onClick={() => void copyDiagnostics()}>
+                  <ClipboardCopyIcon data-icon="inline-start" />
+                  {diagnosticsCopied ? t('backend.diagnostics_copied') : t('backend.copy_diagnostics')}
+                </Button>
+              )}
               <div className="ms-auto flex flex-wrap gap-1">
                 {canTroubleshoot ? (
                   <PanelToggle

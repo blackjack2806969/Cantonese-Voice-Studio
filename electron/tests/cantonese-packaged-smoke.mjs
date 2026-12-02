@@ -163,12 +163,14 @@ async function verifyNativeDrag(handle, expected) {
   }
 }
 
+const firstLaunch = performance.now();
 let app = await launch();
 app.process().stderr?.on('data', chunk => process.stderr.write(chunk));
 let page;
 try {
   page = await app.firstWindow();
   await page.waitForURL('app://voicestudio/**');
+  console.log(`STARTUP: first renderer loaded after ${Math.round(performance.now() - firstLaunch)} ms`);
   assert.equal(await page.title(), CANTONESE_PRODUCT_NAME);
   const identity = await app.evaluate(({ app, Menu }) => ({
     name: app.getName(),
@@ -213,6 +215,7 @@ try {
         return response.ok;
       }, status.port);
       assert(ready, 'Chromium must reach the managed loopback backend');
+      console.log(`STARTUP: health ready after ${Math.round(performance.now() - firstLaunch)} ms from launch`);
       break;
     }
     assert(!['failed', 'crashed', 'setup_required', 'port_in_use'].includes(status.stage), JSON.stringify(status));

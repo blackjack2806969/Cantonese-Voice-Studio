@@ -413,3 +413,25 @@ physical Mac remains open.
   ended before checkout because GitHub could not assign a hosted runner.
   Packaged validation and v0.4.7 publication are pending. The v0.4.5 retry
   encountered the same capacity limit. v0.4.4 remains the working fallback.
+
+## v0.4.8 — startup candidate
+
+- The experimental v0.4.7 installer was published after runner capacity recovered.
+  Its packaged launch passed, but later synthesis exceeded the hosted runner's
+  MPS memory limit. A physical M1 Ultra then reported a slow window and over
+  200 seconds on the startup screen. Those are separate observations.
+- A fail-before/pass-after supervisor test reproduced false progress: repeated
+  startup /health access logs extended a stationary launch beyond its budget.
+  Those lines no longer extend the budget or crowd out diagnostic evidence.
+  The screen shows marked backend startup phases and can copy a fresh local
+  diagnostic before the workspace opens. Failed launches remain retryable.
+- Bundled GUI launches defer terminal link/profile setup until the window is
+  ready to show. The package smoke records renderer and backend-health times.
+  Offline policy, migration ownership and OmniVoice readiness retries remain.
+- Linux fixture timings: v0.4.4 DB initialization took 477 ms on clean data and
+  9 ms on relaunch. v0.4.7 took 18 ms on the same v0.4.4 data and 12 ms on
+  relaunch. These are DB timings only. The physical hang and time to first
+  window have not been reproduced; no claim of M1 Ultra acceptance.
+- 151 focused Electron and 25 Python tests passed, along with TypeScript and
+  locale checks. The ARM64 candidate must retain the full QA gate, including
+  startup, TTS and ASR. v0.4.4 remains the working fallback.

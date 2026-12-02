@@ -1309,6 +1309,7 @@ export class BackendSupervisor extends EventEmitter<{
   private lastChildOutputAt = 0;
   /** When the running readiness wait's budget started; a launch retry moves it. */
   private readinessClockAt = 0;
+  private startupStep?: string;
   /** The current managed launch's env and spawn time, for its own log. */
   private launchLog: BackendLaunchLog | null = null;
   /** Bumped on every start/shutdown so stale poll loops and exit handlers no-op. */
@@ -1537,6 +1538,8 @@ export class BackendSupervisor extends EventEmitter<{
       status.setupPhase = this.setupPhase;
       status.setupProgress = this.setupProgress.snapshot();
     }
+    if ((this.stage === 'starting' || this.stage === 'attaching') && this.startupStep)
+      status.startupStep = this.startupStep;
     if (this.message !== undefined) status.message = this.message;
     if (this.failure) status.failure = this.failure;
     if (this.stage === 'setup_required' && this.setupSmartAppControl) {
@@ -1580,6 +1583,7 @@ export class BackendSupervisor extends EventEmitter<{
     this.identityProof = null;
     this.shuttingDown = false;
     this.startedAt = Date.now();
+    this.startupStep = undefined;
     this.exitCode = undefined;
     this.exitSignal = undefined;
     // Every launch begins with an empty child-output ring. A restart must not
@@ -2540,6 +2544,9 @@ export class BackendSupervisor extends EventEmitter<{
     // forwarded to repair agents, so it is scrubbed once, here, at the source.
     line = scrubText(cleanProcessLine(line));
     if (!line) return;
+    // Polling a stationary startup produces access logs but does not advance startup.
+    if (fromChild && stream === 'out' && (this.stage === 'starting' || this.stage === 'attaching') &&
+        / - "GET \/health HTTP\/[^"]+" 503(?: |$)/.test(line)) return;
     if (stream === 'err' && !staleChild) this.crashes.captureLine(line);
     this.log.push(line);
     if (this.log.length > LOG_RING_LINES) this.log.splice(0, this.log.length - LOG_RING_LINES);
@@ -2892,7 +2899,11 @@ export class BackendSupervisor extends EventEmitter<{
     );
   }
 
-  private async probe(baseUrl = this.baseUrl, identityOnly = false): Promise<boolean> {
+  private async probe(
+    baseUrl = this.baseUrl,
+    identityOnly = false,
+    onStarting?: (label: string) => void,
+  ): Promise<boolean> {
     this.lastProbeOutcome = 'ok';
     try {
       // This runs for the entire desktop session. Use the canonical, tiny
@@ -2916,6 +2927,13 @@ export class BackendSupervisor extends EventEmitter<{
         return false;
       }
       if (!res.ok) {
+        if (onStarting && marked && res.status === 503) {
+          const progress = await res.json().catch(() => null);
+          if (progress && typeof progress === 'object' &&
+              'status' in progress && progress.status === 'starting' &&
+              'label' in progress && typeof progress.label === 'string')
+            onStarting(scrubText(progress.label.slice(0, 160)));
+        }
         this.lastProbeOutcome = 'rejected';
         return false;
       }
@@ -3058,7 +3076,11 @@ export class BackendSupervisor extends EventEmitter<{
     const waitingStage = this.stage;
     let readyAttempt = 0;
     while (gen === this.generation && this.stage === waitingStage) {
-      const ready = await this.probe();
+      const ready = await this.probe(this.baseUrl, false, (label) => {
+        if (gen !== this.generation || this.stage !== waitingStage || this.startupStep === label) return;
+        this.startupStep = label;
+        this.emitStatus();
+      });
       // Child-exit recovery owns its own grace period. Its transition from
       // starting to attaching must retire this launch's readiness deadline.
       if (gen !== this.generation || this.stage !== waitingStage) return;
@@ -3091,6 +3113,7 @@ export class BackendSupervisor extends EventEmitter<{
         // already stands down for the advanced generation.)
         if (this.generation !== timedOutGeneration || this.shuttingDown) return;
         await this.killChild();
+        if (this.generation !== timedOutGeneration || this.shuttingDown) return;
         this.setStage('failed', {
           message: startupTimeoutMessage(this.port, budgetMs, {
             owned,
