@@ -224,6 +224,17 @@ try {
   }
   await page.goto('app://voicestudio/#/clone');
   await verifyNavigation(page, ['Clone', 'Cantonese Pitch Editor', 'Saved Voices', 'History', 'Settings']);
+  await page.getByRole('button', { name: 'Show log', exact: true }).click();
+  const localLogs = page.getByRole('dialog');
+  await localLogs.getByRole('log').waitFor();
+  const copyLog = localLogs.getByRole('button', { name: 'Copy visible log', exact: true });
+  await pollUntil(() => copyLog.isEnabled(), 15000, 'The Clone log viewer could not read the local backend log');
+  await app.evaluate(({ clipboard }) => clipboard.clear());
+  await copyLog.click();
+  await pollUntil(() => app.evaluate(({ clipboard }) => clipboard.readText().trim()),
+    10000, 'Copy Log did not write the local backend log to the clipboard');
+  await localLogs.getByRole('button', { name: 'Close', exact: true }).click();
+  await localLogs.waitFor({ state: 'hidden' });
   await navigation(page).getByRole('link', { name: 'Saved Voices', exact: true }).press('Enter');
   await page.getByRole('heading', { name: 'Saved Voices', exact: true, level: 1 }).waitFor();
   await page.getByRole('main').getByRole('button', { name: 'Demo Voice', exact: true }).waitFor();

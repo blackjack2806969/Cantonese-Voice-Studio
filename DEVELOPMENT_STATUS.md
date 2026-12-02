@@ -435,3 +435,10 @@ physical Mac remains open.
 - 151 focused Electron and 25 Python tests passed, along with TypeScript and
   locale checks. The ARM64 candidate must retain the full QA gate, including
   startup, TTS and ASR. v0.4.4 remains the working fallback.
+- UI audit found a clean worktree before the log-viewer follow-up and no stashed
+  work. The v0.4.7 tag added the completed Reference Audio controls and
+  readiness UI. The Clone workspace is mounted behind BackendGate, so these
+  components do not run while the initial startup gate holds the workspace.
+- Clone's Show log action opens the existing local Logs viewer and Copy visible
+  log control in place. Startup Copy Diagnostics remains available before
+  readiness. The packaged smoke exercises the viewer and native clipboard.

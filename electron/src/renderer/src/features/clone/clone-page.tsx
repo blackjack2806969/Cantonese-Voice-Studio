@@ -15,6 +15,8 @@ import { HistoryIcon, AudioLinesIcon, ChevronDownIcon, PencilIcon, SearchIcon, U
 import { isMac } from '@/components/bridge';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { LogSettings } from '@/features/settings/log-settings';
 import { WorkspacePane } from '@/components/workspace-pane';
 import { useProfiles } from '@/hooks/use-profiles';
 import { setCloneSetting, useCloneSetting } from '@/lib/store/clone-settings';
@@ -210,6 +212,17 @@ export function ClonePage() {
         <header className="workspace-titlebar flex shrink-0 items-center gap-2 border-b border-border/55 px-4">
           <SidebarToggle />
           <h1 className="truncate text-sm font-medium">{t('clone.title')}</h1>
+          <Dialog>
+            <DialogTrigger render={<Button variant="ghost" size="sm" className="ms-auto" />}>
+              {t('backend.show_log')}
+            </DialogTrigger>
+            <DialogContent className="flex h-[min(70vh,42rem)] flex-col sm:max-w-3xl">
+              <DialogTitle>{t('settings.logs')}</DialogTitle>
+              <div className="@container min-h-0 flex-1">
+                <LogSettings />
+              </div>
+            </DialogContent>
+          </Dialog>
         </header>
         <div className="relative grid min-h-0 flex-1 grid-cols-[clamp(8rem,19%,14rem)_minmax(0,1fr)_clamp(14rem,32%,24rem)] overflow-hidden">
           <aside aria-label={t('clone.saved_profiles')} className="flex min-h-0 min-w-0 flex-col border-e border-border/55 bg-sidebar/45">
