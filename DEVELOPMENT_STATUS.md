@@ -452,3 +452,18 @@ physical Mac remains open.
 - [Candidate DMG and ZIP](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46832783752/artifacts/15582261139)
   were retained. No release was published. Physical M1 Ultra startup versus
   v0.4.4 and a full packaged upgrade with existing user data remain pending.
+
+## v0.4.9 — Pitch Editor playback candidate
+
+- The waveform and F0 curve share one playhead driven by the active Before or
+  After audio clock. Click to seek, drag to select, use Space outside editable
+  fields and native controls, or use Play selection to stop at a region boundary.
+  Starting the other player carries the position over and pauses the previous
+  player. Pitch point editing, undo, audio export and WAV drag-out remain available.
+- Local TypeScript and locale checks passed. The 13 Electron suites used by the
+  ARM64 workflow passed with 267 tests and one skip. The real-speech Chromium
+  smoke passed seeking, selection playback, pitch editing, Before/After playback,
+  WAV export and undo. The standalone partial-checkout locale test failed on
+  both v0.4.8 and v0.4.9 under local Node 24 with empty captured stdout.
+- macOS ARM64 packaging and physical M1 Ultra acceptance are pending. The
+  existing package checks also exercise the playhead and selected-region playback.

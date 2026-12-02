@@ -4535,6 +4535,7 @@
     "quit": "Zakończ"
   },
   "tone": {
+    "play_selection": "Odtwórz zaznaczenie",
     "saved_voices": "Saved Voices",
     "editor": "Cantonese Pitch Editor",
     "history": "History",

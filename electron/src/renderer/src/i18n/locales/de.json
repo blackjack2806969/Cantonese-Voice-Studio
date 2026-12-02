@@ -4501,6 +4501,7 @@
     "quit": "Beenden"
   },
   "tone": {
+    "play_selection": "Auswahl abspielen",
     "saved_voices": "Saved Voices",
     "editor": "Cantonese Pitch Editor",
     "history": "History",

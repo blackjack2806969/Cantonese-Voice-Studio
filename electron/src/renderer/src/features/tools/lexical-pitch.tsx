@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { claimPlayback } from '@/lib/audio/playback';
 import { API_BASE, apiFetch, apiJson, describeError } from '@/lib/api/client';
 
 type Point = { time: number; hz: number };
@@ -51,8 +52,117 @@ export function LexicalPitch({
   const [beforeUrl, setBeforeUrl] = useState('');
   const [afterUrl, setAfterUrl] = useState('');
   const active = useRef(false);
-  const drag = useRef<{ anchor: number; point?: number } | null>(null);
+  const drag = useRef<{ id: number; anchor: number; clientX: number; point?: number; selecting: boolean } | null>(null);
   const svg = useRef<SVGSVGElement>(null);
+  const beforePlayer = useRef<HTMLAudioElement>(null);
+  const afterPlayer = useRef<HTMLAudioElement>(null);
+  const playhead = useRef<SVGLineElement>(null);
+  const player = useRef<HTMLAudioElement | null>(null);
+  const frame = useRef<number | null>(null);
+  const selectionEnd = useRef<number | null>(null);
+  const releasePlayback = useRef<(() => void) | null>(null);
+  const duration = audio?.duration || 1;
+
+  const draw = useCallback((time: number) => {
+    const x = Math.max(0, Math.min(1, time / duration)) * 1000;
+    playhead.current?.setAttribute('transform', `translate(${x} 0)`);
+  }, [duration]);
+  const stopClock = useCallback(() => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+    releasePlayback.current?.();
+    releasePlayback.current = null;
+  }, []);
+  const currentPlayer = useCallback(() => player.current ??
+    (beforePlayer.current?.hasAttribute('src') ? beforePlayer.current : afterPlayer.current), []);
+
+  const sync = useCallback((media: HTMLAudioElement) => {
+    if (media !== player.current) return;
+    const endAt = selectionEnd.current;
+    if (endAt !== null && media.currentTime >= endAt) {
+      selectionEnd.current = null;
+      media.pause();
+      media.currentTime = endAt;
+      stopClock();
+    }
+    draw(media.currentTime);
+  }, [draw, stopClock]);
+
+  function playStarted(media: HTMLAudioElement) {
+    if (media.paused) return;
+    stopClock();
+    const previous = player.current;
+    player.current = media;
+    if (previous && previous !== media) {
+      media.currentTime = previous.currentTime;
+      previous.pause();
+    }
+    releasePlayback.current = claimPlayback(() => media.pause(), 'lexical-pitch');
+    const tick = () => {
+      frame.current = null;
+      sync(media);
+      if (!media.paused && !media.ended && player.current === media)
+        frame.current = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+
+  function playStopped(media: HTMLAudioElement) {
+    if (media !== player.current || (!media.paused && !media.ended)) return;
+    stopClock();
+    if (media.ended) selectionEnd.current = null;
+    draw(media.currentTime);
+  }
+
+  function seek(time: number) {
+    const media = currentPlayer();
+    if (!media?.hasAttribute('src')) return;
+    selectionEnd.current = null;
+    player.current = media;
+    media.currentTime = time;
+    draw(media.currentTime);
+  }
+
+  const hasSelection = Boolean(audio && Number.isFinite(start) && Number.isFinite(end) &&
+    start >= 0 && end <= duration && end - start >= 0.04);
+  function playSelection() {
+    const media = currentPlayer();
+    if (!hasSelection || !media?.hasAttribute('src')) return;
+    seek(start);
+    selectionEnd.current = end;
+    void media.play().catch(() => { selectionEnd.current = null; });
+  }
+
+  useEffect(() => {
+    const before = beforePlayer.current;
+    const after = afterPlayer.current;
+    draw(0);
+    return () => {
+      stopClock();
+      player.current = null;
+      selectionEnd.current = null;
+      if (before && !before.paused) before.pause();
+      if (after && !after.paused) after.pause();
+    };
+  }, [beforeUrl, afterUrl, draw, stopClock]);
+
+  useEffect(() => {
+    const onSpace = (event: KeyboardEvent) => {
+      if (event.code !== 'Space' || event.defaultPrevented || event.repeat ||
+          event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      if (event.target instanceof Element &&
+          (event.target.closest('input, textarea, select, button, audio, [role="dialog"], [role="textbox"]') ||
+           (event.target instanceof HTMLElement && event.target.isContentEditable))) return;
+      const media = currentPlayer();
+      if (!media?.hasAttribute('src')) return;
+      event.preventDefault();
+      if (media.paused) void media.play().catch(() => {});
+      else media.pause();
+    };
+    window.addEventListener('keydown', onSpace);
+    return () => window.removeEventListener('keydown', onSpace);
+  }, [currentPlayer]);
+
   const setProject = useCallback((original: AudioData, edited: AudioData, next: Edit[]) => {
     setSource(original); setAudio(edited); setEdits(next); setPoints([]);
     setStart(0); setEnd(Math.min(0.5, original.duration)); setShift(0); setZoom(1);
@@ -113,7 +223,6 @@ export function LexicalPitch({
     if (!valid || !source) return;
     void run(() => render(source.id, [...edits, { start, end, semitones: shift, tone, points: tone ? [] : points }]));
   }
-  const duration = audio?.duration || 1;
   const high = 600;
   const x = (time: number) => time / duration * 1000;
   const y = (hz: number) => 285 - (Math.log2(hz / 60) / Math.log2(high / 60)) * 160;
@@ -154,26 +263,42 @@ export function LexicalPitch({
         <svg ref={svg} viewBox="0 0 1000 310" preserveAspectRatio="none" style={{ width: `${zoom * 100}%`, height: 310, touchAction: 'none' }}
           role="img" aria-label={t('tone.graph')}
           onPointerDown={event => {
-            if (busy) return;
+            if (busy || drag.current || event.button !== 0) return;
             const p = position(event);
             const point = (event.target as Element).getAttribute('data-point');
-            drag.current = { anchor: p.time, ...(point !== null ? { point: Number(point) } : {}) };
+            drag.current = {
+              id: event.pointerId, anchor: p.time, clientX: event.clientX, selecting: false,
+              ...(point !== null ? { point: Number(point) } : {}),
+            };
             event.currentTarget.setPointerCapture(event.pointerId);
-            if (point === null) { setStart(p.time); setEnd(p.time); setPoints([]); }
           }}
           onPointerMove={event => {
-            if (!drag.current) return;
+            const gesture = drag.current;
+            if (!gesture || gesture.id !== event.pointerId) return;
             const p = position(event);
-            if (drag.current.point !== undefined) updatePoint(drag.current.point, p.hz);
-            else { setStart(Math.min(drag.current.anchor, p.time)); setEnd(Math.max(drag.current.anchor, p.time)); }
+            if (gesture.point !== undefined) updatePoint(gesture.point, p.hz);
+            else if (gesture.selecting || Math.abs(event.clientX - gesture.clientX) >= 4) {
+              if (!gesture.selecting) setPoints([]);
+              gesture.selecting = true;
+              setStart(Math.min(gesture.anchor, p.time)); setEnd(Math.max(gesture.anchor, p.time));
+            }
           }}
-          onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+          onPointerUp={event => {
+            const gesture = drag.current;
+            if (!gesture || gesture.id !== event.pointerId) return;
+            drag.current = null;
+            if (gesture.point === undefined && !gesture.selecting) seek(position(event).time);
+          }}
+          onLostPointerCapture={event => { if (drag.current?.id === event.pointerId) drag.current = null; }}
+          onPointerCancel={event => { if (drag.current?.id === event.pointerId) drag.current = null; }}>
           <rect x={x(start)} y="0" width={Math.max(0, x(end - start))} height="310" fill="currentColor" opacity="0.08" />
           <path d={audio.waveform.map(([lo, hi], i) => `M${i / audio.waveform.length * 1000},${55 - hi * 48}V${55 - lo * 48}`).join(' ')} stroke="currentColor" opacity="0.6" />
           {[100, 200, 300].map(hz => <g key={hz}><path d={`M0,${y(hz)}H1000`} stroke="currentColor" opacity="0.12" /><text x="4" y={y(hz) - 3} fill="currentColor" fontSize="11">{hz} Hz</text></g>)}
           <path d={audio.times.map((time, i) => audio.f0[i] > 0 ? `${i && audio.f0[i - 1] > 0 ? 'L' : 'M'}${x(time)},${y(audio.f0[i])}` : '').join(' ')} stroke="#0d9488" fill="none" strokeWidth="2" />
           {points.length > 0 && <path d={points.map((p, i) => `${i ? 'L' : 'M'}${x(p.time)},${y(p.hz)}`).join(' ')} stroke="#d97706" fill="none" strokeWidth="2" />}
           {points.map((p, i) => <circle key={i} data-point={i} cx={x(p.time)} cy={y(p.hz)} r="7" fill="#d97706" style={{ cursor: 'ns-resize' }} />)}
+          <line ref={playhead} data-slot="pitch-playhead" x1="0" x2="0" y1="0" y2="310"
+            stroke="var(--primary)" strokeWidth="2" vectorEffect="non-scaling-stroke" pointerEvents="none" />
           <text x="4" y="305" fontSize="11" fill="currentColor">0 s</text><text x="930" y="305" fontSize="11" fill="currentColor">{duration.toFixed(2)} s</text>
         </svg>
       </div>
@@ -196,9 +321,27 @@ export function LexicalPitch({
         <Input aria-label={`${t('tone.point')} ${i + 1} Hz`} type="number" min="60" max="600" value={p.hz} disabled={busy} onChange={e => updatePoint(i, Number(e.target.value))} />
       </label>)}
       <div className="grid gap-4 sm:grid-cols-2">
-        <div><p className="mb-2 text-sm">{t('tone.before')}</p><audio aria-label={t('tone.before')} controls src={beforeUrl || undefined} className="w-full" /></div>
-        <div><p className="mb-2 text-sm">{t('tone.after')}</p><audio aria-label={t('tone.after')} controls src={afterUrl || undefined} className="w-full" /></div>
+        {([
+          { label: 'tone.before', ref: beforePlayer, url: beforeUrl },
+          { label: 'tone.after', ref: afterPlayer, url: afterUrl },
+        ] as const).map(({ label, ref, url }) => (
+          <div key={label}>
+            <p className="mb-2 text-sm">{t(label)}</p>
+            <audio ref={ref} aria-label={t(label)} controls src={url || undefined} className="w-full"
+              onPlay={event => playStarted(event.currentTarget)}
+              onPause={event => playStopped(event.currentTarget)}
+              onEnded={event => playStopped(event.currentTarget)}
+              onTimeUpdate={event => sync(event.currentTarget)}
+              onSeeked={event => {
+                const media = event.currentTarget;
+                if (player.current === null) player.current = media;
+                sync(media);
+              }} />
+          </div>
+        ))}
       </div>
+      <Button variant="outline" size="sm" disabled={!hasSelection || !beforeUrl || !afterUrl}
+        onClick={playSelection}>{t('tone.play_selection')}</Button>
       {afterUrl && audio && <DragAudioButton url={API_BASE + audio.audio_url} suggestedName="cantonese-edited.wav" />}
       {afterUrl && <a className="text-sm underline" href={afterUrl} download="cantonese-edited.wav">{t('tone.export')}</a>}
     </>}

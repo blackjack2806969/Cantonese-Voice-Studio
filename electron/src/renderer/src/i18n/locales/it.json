@@ -4503,6 +4503,7 @@
     "quit": "Esci"
   },
   "tone": {
+    "play_selection": "Riproduci selezione",
     "saved_voices": "Saved Voices",
     "editor": "Cantonese Pitch Editor",
     "history": "History",

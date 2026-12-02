@@ -4501,6 +4501,7 @@
     "quit": "ออก"
   },
   "tone": {
+    "play_selection": "เล่นช่วงที่เลือก",
     "saved_voices": "Saved Voices",
     "editor": "Cantonese Pitch Editor",
     "history": "History",

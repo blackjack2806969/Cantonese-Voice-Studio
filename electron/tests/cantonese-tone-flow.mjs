@@ -11,8 +11,15 @@ export async function exerciseToneEditor(page, baseUrl, captures, verifyEditedEx
   await page.getByRole('button', { name: 'Add pitch points', exact: true })
     .and(page.locator('button:enabled')).waitFor();
   const graph = page.getByRole('img', { name: /Speech waveform/ });
+  const before = page.getByLabel('Before (original)', { exact: true });
+  await page.waitForFunction(() => document.querySelector('audio[aria-label="Before (original)"]')?.readyState >= 1);
   await graph.scrollIntoViewIfNeeded();
   const rect = await graph.boundingBox();
+  await page.mouse.click(rect.x + rect.width * .05, rect.y + 50);
+  assert(Math.abs(await before.evaluate(player => player.currentTime / player.duration) - .05) < .01);
+  const playhead = graph.locator('[data-slot="pitch-playhead"]');
+  const xAtSeek = Number((await playhead.getAttribute('transform')).split(/[ (]/)[1]);
+  assert(Math.abs(xAtSeek - 50) < 10);
   await page.mouse.move(rect.x + rect.width * .11, rect.y + 50);
   await page.mouse.down();
   await page.mouse.move(rect.x + rect.width * .3, rect.y + 50, { steps: 8 });
@@ -25,6 +32,13 @@ export async function exerciseToneEditor(page, baseUrl, captures, verifyEditedEx
   await page.mouse.move(pointBox.x + pointBox.width / 2, pointBox.y + pointBox.height / 2);
   await page.mouse.down(); await page.mouse.move(pointBox.x + pointBox.width / 2, pointBox.y - 15, { steps: 5 }); await page.mouse.up();
   assert(Number(await page.getByRole('spinbutton', { name: 'Pitch point 2 Hz' }).inputValue()) > originalHz);
+  const end = Number(await page.getByRole('spinbutton', { name: 'End (seconds)' }).inputValue());
+  await page.getByRole('button', { name: 'Play selection', exact: true }).click();
+  // The selected region must stop on its exact boundary even if the CI window throttles animation.
+  await page.waitForFunction(end => {
+    const player = document.querySelector('audio[aria-label="Before (original)"]');
+    return player.paused && Math.abs(player.currentTime - end) < .02;
+  }, end, { polling: 100, timeout: 10000 });
   const exportLink = page.getByRole('link', { name: 'Export WAV', exact: true });
   const originalUrl = await exportLink.getAttribute('href');
   const renderResponse = page.waitForResponse(r => r.url().endsWith('/render') && r.request().method() === 'POST');
@@ -70,5 +84,5 @@ export async function exerciseToneEditor(page, baseUrl, captures, verifyEditedEx
   await page.getByRole('button', { name: '重開上次編輯', exact: true }).click();
   await page.getByRole('button', { name: '加入音高控制點', exact: true }).waitFor();
   await page.screenshot({ path: resolve(captures, 'editor-zh-TW.png'), fullPage: true });
-  console.log('PASS: real speech upload, pointer region, draggable F0 point, Praat render, before/after playback, WAV download, exact undo and Traditional Chinese restore.');
+  console.log('PASS: real speech upload, graph seek and playhead, region audition, draggable F0 point, Praat render, before/after playback, WAV download, exact undo and Traditional Chinese restore.');
 }

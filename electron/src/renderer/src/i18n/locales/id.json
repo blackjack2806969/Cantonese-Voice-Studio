@@ -4501,6 +4501,7 @@
     "quit": "Keluar"
   },
   "tone": {
+    "play_selection": "Putar pilihan",
     "saved_voices": "Saved Voices",
     "editor": "Cantonese Pitch Editor",
     "history": "History",

@@ -4501,6 +4501,7 @@
     "quit": "Çık"
   },
   "tone": {
+    "play_selection": "Seçimi oynat",
     "saved_voices": "Saved Voices",
     "editor": "Cantonese Pitch Editor",
     "history": "History",

@@ -4535,6 +4535,7 @@
     "quit": "Вийти"
   },
   "tone": {
+    "play_selection": "Відтворити виділення",
     "saved_voices": "Saved Voices",
     "editor": "Cantonese Pitch Editor",
     "history": "History",

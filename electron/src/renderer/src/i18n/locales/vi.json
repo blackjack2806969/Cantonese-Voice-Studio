@@ -4501,6 +4501,7 @@
     "quit": "Thoát"
   },
   "tone": {
+    "play_selection": "Phát vùng đã chọn",
     "saved_voices": "Saved Voices",
     "editor": "Cantonese Pitch Editor",
     "history": "History",

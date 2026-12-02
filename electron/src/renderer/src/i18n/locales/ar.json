@@ -4565,6 +4565,7 @@
     "quit": "إنهاء"
   },
   "tone": {
+    "play_selection": "تشغيل التحديد",
     "saved_voices": "Saved Voices",
     "editor": "Cantonese Pitch Editor",
     "history": "History",

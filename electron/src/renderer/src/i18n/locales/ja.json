@@ -4501,6 +4501,7 @@
     "quit": "終了"
   },
   "tone": {
+    "play_selection": "選択範囲を再生",
     "saved_voices": "Saved Voices",
     "editor": "Cantonese Pitch Editor",
     "history": "History",

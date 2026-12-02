@@ -4501,6 +4501,7 @@
     "quit": "結束"
   },
   "tone": {
+    "play_selection": "播放選取範圍",
     "saved_voices": "已儲存聲音",
     "editor": "廣東話音高編輯器",
     "history": "歷史記錄",
