@@ -460,3 +460,24 @@ physical Mac remains open.
 - Expanded and collapsed screenshots were captured from that Electron window.
   Packaged macOS ARM64 and physical Mac acceptance are pending. No installer
   was published.
+
+### v0.4.10 macOS ARM64 release
+
+- The original ARM64 build from `a3254c83c` passed runtime, audio, offline and
+  frontend build gates and uploaded both installers. Its installed-app test
+  reached the renderer at 4.57 s and backend readiness at 16.22 s, then
+  failed on the test's synchronous clipboard read. The same harness error
+  had been fixed for the successful v0.4.8 retest. Bounded cleanup completed.
+- [Packaged ARM64 retest](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46935458042)
+  reused the digest-verified original installers with the proven clipboard
+  test fix. Cold renderer load was 3.25 s and backend readiness was 10.78 s.
+  The same runner's v0.4.8-to-v0.4.10 upgrade check measured 2.60 to 2.78 s
+  for renderer load and 2.70 to 3.09 s for readiness. It preserved a saved
+  voice, transcript and draft written by the packaged v0.4.8 app.
+- CI passed shutdown and repeated launch, the Saved Voices rail, offline TTS
+  and STT, the existing Pitch Editor, and native WAV drag-out and export.
+  Both public installer URLs passed HTTP range probes.
+- [v0.4.10 pre-release](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.10)
+  includes the DMG, ZIP and two packaged screenshots. Physical M1 Ultra
+  acceptance remains pending. [v0.4.8](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.8)
+  remains the stable fallback.
