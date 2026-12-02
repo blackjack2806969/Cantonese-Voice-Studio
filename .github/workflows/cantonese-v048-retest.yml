@@ -1,0 +1,106 @@
+name: Retest the existing Cantonese Voice Studio v0.4.8 installers
+on:
+  push:
+    branches: [release-validation/v0.4.8]
+    paths: ['.github/workflows/cantonese-v048-retest.yml']
+permissions:
+  actions: read
+  contents: read
+env:
+  GH_REPO: ${{ github.repository }}
+  BUILD_RUN: '46832783752'
+  BUILD_SHA: 'addb5dc4993df8adff83eb90512683bf86dab300'
+  INSTALLER_ARTIFACT: '15582261139'
+jobs:
+  acceptance:
+    if: github.repository == 'blackjack2806969/Cantonese-Voice-Studio'
+    runs-on: macos-15
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: '1.4.2'
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: '0.12.13'
+          enable-cache: false
+      - name: Check the existing ARM64 package and its artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GH_REPO/actions/runs/$BUILD_RUN" | jq -e --arg sha "$BUILD_SHA" '
+            .status == "completed" and
+            .head_sha == $sha and
+            .head_branch == "cantonese-offline" and
+            .path == ".github/workflows/cantonese-macos.yml"
+          '
+          gh api "repos/$GH_REPO/actions/runs/$BUILD_RUN/jobs" | jq -e '
+            any(.jobs[] | .steps[]; .name == "Retain downloadable DMG and app ZIP" and .conclusion == "success")
+          '
+          gh api "repos/$GH_REPO/actions/artifacts/$INSTALLER_ARTIFACT" | jq -e --arg sha "$BUILD_SHA" --argjson run "$BUILD_RUN" '
+            .workflow_run.id == $run and
+            .workflow_run.head_sha == $sha and
+            .name == "Cantonese-Voice-Studio-macOS-arm64" and
+            .expired == false
+          '
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ env.INSTALLER_ARTIFACT }}
+          run-id: ${{ env.BUILD_RUN }}
+          github-token: ${{ github.token }}
+          path: installers
+          digest-mismatch: error
+      - name: Prepare the test harness
+        env:
+          UV_PYTHON_PREFERENCE: only-managed
+        run: |
+          test "$(uname -m)" = arm64
+          uv sync --frozen --no-dev --no-editable --no-install-project --python 3.11
+          bun install --frozen-lockfile
+          /usr/bin/sandbox-exec -f packaging/cantonese/offline.sb .venv/bin/python scripts/check_cantonese_sandbox.py
+      - name: Verify branding and behaviour in the application installed from the DMG
+        run: |
+          dmgs=(installers/Cantonese-Voice-Studio-*-mac-arm64.dmg)
+          test "${#dmgs[@]}" = 1 && test -f "${dmgs[0]}"
+          version=$(node --input-type=module -e 'import { CANTONESE_VERSION } from "./config/app-config.mjs"; console.log(CANTONESE_VERSION)')
+          mount="/Volumes/Cantonese Voice Studio $version"
+          hdiutil attach -noautoopen -readonly -mountpoint "$mount" "${dmgs[0]}"
+          trap 'hdiutil detach "$mount"' EXIT
+          test "$(readlink "$mount/Applications")" = /Applications
+          mkdir -p artifacts/cantonese/packaged
+          defaults write NSGlobalDomain AppleShowAllExtensions -bool true
+          killall Finder || true
+          sleep 2
+          open -a Finder "$mount"
+          sleep 3
+          swift electron/tests/cantonese-dmg-window.swift artifacts/cantonese/packaged/installer-finder.png
+          test -s artifacts/cantonese/packaged/installer-finder.png
+          bundle="/Applications/Cantonese Voice Studio.app"
+          test ! -e "$bundle"
+          sudo /usr/bin/ditto "$mount/Cantonese Voice Studio.app" "$bundle"
+          /usr/bin/codesign --verify --strict "$bundle"
+          export CANTONESE_UPSTREAM_ASR_HUB="$RUNNER_TEMP/original-asr-hub"
+          PYTHONPATH=backend .venv/bin/python - <<'PYTHON'
+          import os
+          from huggingface_hub import snapshot_download
+          from services.hf_revisions import revision_for
+          repo = "openai/whisper-large-v3-turbo"
+          snapshot_download(repo, revision=revision_for(repo), cache_dir=os.environ["CANTONESE_UPSTREAM_ASR_HUB"],
+                            allow_patterns=["*.json", "*.txt", "model.safetensors"], token=False)
+          PYTHON
+          CANTONESE_SMOKE_EXECUTABLE="$bundle/Contents/MacOS/cantonese-offline" \
+            node electron/tests/cantonese-packaged-smoke.mjs
+      - name: Retain packaged test evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Cantonese-packaged-test-evidence
+          path: artifacts/cantonese/packaged
+          if-no-files-found: warn
