@@ -2,7 +2,7 @@ name: Cantonese offline macOS ARM64
 on:
   workflow_dispatch:
   push:
-    branches: [cantonese-offline]
+    branches: [cantonese-offline, release-validation/v0.4.10]
     tags: ['cantonese-macos-*']
     paths:
       - 'backend/**'
@@ -18,6 +18,8 @@ on:
       - '.github/workflows/cantonese-macos.yml'
 permissions:
   contents: read
+env:
+  CANTONESE_V0410_SOURCE: 'a3254c83c68d7fea0b8b5f8d0cd2650d3b686cac'
 jobs:
   macos-arm64:
     runs-on: macos-15
@@ -28,6 +30,8 @@ jobs:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.ref_name == 'release-validation/v0.4.10' && env.CANTONESE_V0410_SOURCE || github.sha }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '22'
@@ -110,6 +114,27 @@ jobs:
           PYTHON
           CANTONESE_SMOKE_EXECUTABLE="$bundle/Contents/MacOS/cantonese-offline" \
             node electron/tests/cantonese-packaged-smoke.mjs
+      - name: Verify upgrade from the published v0.4.8 application
+        if: github.ref_name == 'release-validation/v0.4.10'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$CANTONESE_V0410_SOURCE"
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          git show "$GITHUB_SHA:electron/tests/cantonese-upgrade-smoke.mjs" > electron/tests/cantonese-upgrade-smoke.mjs
+          baseline="$RUNNER_TEMP/cantonese-v048"
+          mkdir -p "$baseline"
+          gh release download cantonese-macos-0.4.8 --repo "$GITHUB_REPOSITORY" \
+            --pattern 'Cantonese-Voice-Studio-0.4.8-mac-arm64.zip' --dir "$baseline"
+          (
+            cd "$baseline"
+            printf '%s  %s\n' 14773a9f1a9d953c6ea79268bd610765479dfa21bec6a6032ee3ca0742363e5a \
+              Cantonese-Voice-Studio-0.4.8-mac-arm64.zip | shasum -a 256 -c -
+            /usr/bin/ditto -x -k Cantonese-Voice-Studio-0.4.8-mac-arm64.zip .
+          )
+          node electron/tests/cantonese-upgrade-smoke.mjs \
+            "$baseline/Cantonese Voice Studio.app/Contents/MacOS/cantonese-offline" \
+            "/Applications/Cantonese Voice Studio.app/Contents/MacOS/cantonese-offline"
       - name: Retain packaged test evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -118,7 +143,7 @@ jobs:
           path: artifacts/cantonese/packaged
           if-no-files-found: warn
   publish:
-    if: github.repository == 'blackjack2806969/Cantonese-Voice-Studio' && startsWith(github.ref, 'refs/tags/cantonese-macos-')
+    if: github.repository == 'blackjack2806969/Cantonese-Voice-Studio' && (startsWith(github.ref, 'refs/tags/cantonese-macos-') || github.ref_name == 'release-validation/v0.4.10')
     needs: macos-arm64
     runs-on: ubuntu-latest
     permissions:
@@ -132,7 +157,34 @@ jobs:
         with:
           name: Cantonese-packaged-test-evidence
           path: evidence
+      - name: Publish v0.4.10 after packaged QA and upgrade acceptance
+        if: github.ref_name == 'release-validation/v0.4.10'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=cantonese-macos-0.4.10
+          dmg=installers/Cantonese-Voice-Studio-0.4.10-mac-arm64.dmg
+          zip=installers/Cantonese-Voice-Studio-0.4.10-mac-arm64.zip
+          test -s "$dmg" && test -s "$zip"
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f "ref=refs/tags/$tag" -f "sha=$CANTONESE_V0410_SOURCE" >/dev/null
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$CANTONESE_V0410_SOURCE"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease --latest=false \
+            --title "Cantonese Voice Studio v0.4.10 for macOS" --notes-file - "$dmg" "$zip" \
+            evidence/clone-saved-voices-{expanded,collapsed}.png <<NOTES
+          Clone's Saved Voices panel now collapses to a 40 px rail and remembers its state. The application is based on v0.4.8 and retains its Cantonese Pitch Editor.
+
+          Hosted macOS ARM64 CI passed full packaged acceptance and a v0.4.8 profile upgrade check. Physical M1 Ultra acceptance is pending.
+
+          [CI evidence](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [Corresponding source](https://github.com/$GITHUB_REPOSITORY/tree/$CANTONESE_V0410_SOURCE) · [v0.4.8 fallback](https://github.com/$GITHUB_REPOSITORY/releases/tag/cantonese-macos-0.4.8) · [Licence notices](https://github.com/$GITHUB_REPOSITORY/blob/$CANTONESE_V0410_SOURCE/LICENSE-NOTICE.md)
+
+          Built from [VoiceStudio](https://github.com/debpalash/VoiceStudio). OmniVoice weights are for non-commercial use and the audio tokenizer has separate terms. Ad-hoc signed.
+          NOTES
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
       - name: Publish the verified macOS ARM64 prerelease
+        if: startsWith(github.ref, 'refs/tags/cantonese-macos-')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
