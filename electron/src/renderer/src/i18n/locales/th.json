@@ -584,6 +584,7 @@
     "duration": "ระยะเวลา",
     "auto": "อัตโนมัติ",
     "optional": "(ไม่บังคับ)",
+    "toggle_saved_voices": "แสดงหรือซ่อนเสียงที่บันทึกไว้",
     "toggle_sidebar": "สลับแถบด้านข้าง",
     "delete_profile": "ลบโปรไฟล์",
     "personality_narrator": "ผู้บรรยาย",

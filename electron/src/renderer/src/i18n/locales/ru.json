@@ -596,6 +596,7 @@
     "duration": "Продолжительность",
     "auto": "Авто",
     "optional": "(Необязательный)",
+    "toggle_saved_voices": "Показать или скрыть сохранённые голоса",
     "toggle_sidebar": "Переключить боковую панель",
     "delete_profile": "Удалить профиль",
     "personality_narrator": "Рассказчик",

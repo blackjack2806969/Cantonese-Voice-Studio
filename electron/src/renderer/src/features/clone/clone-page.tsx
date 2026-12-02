@@ -11,7 +11,7 @@ import { TakeDetails } from './take-details';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from '@tanstack/react-router';
-import { HistoryIcon, AudioLinesIcon, ChevronDownIcon, PencilIcon, SearchIcon, UsersRoundIcon } from 'lucide-react';
+import { HistoryIcon, AudioLinesIcon, ChevronDownIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, PencilIcon, SearchIcon, UsersRoundIcon } from 'lucide-react';
 import { isMac } from '@/components/bridge';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -40,6 +40,7 @@ import { SectionLabel } from './section-label';
 
 const DEMO_PROFILE_ID = 'demo0001';
 const DEMO_PROMPTED_KEY = 'omnivoice.demoClonePrompted';
+const SAVED_VOICES_COLLAPSED_KEY = 'voicestudio.clone.saved-voices-collapsed';
 
 export function ClonePage() {
   const { t } = useTranslation();
@@ -48,6 +49,13 @@ export function ClonePage() {
   const selectedTake = useSelectedTake();
   const { generate, isGenerating } = useGenerateClone();
   const [takeCount, setTakeCount] = useState<TakeCount>(1);
+  const [voicesCollapsed, setVoicesCollapsed] = useState(() => {
+    try {
+      return focused && localStorage.getItem(SAVED_VOICES_COLLAPSED_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
   const demo = useCloneDemo();
   // One setup for the notice and the composer: choosing a voice swaps one for
   // the other, and a download must keep its progress and Cancel across that.
@@ -224,13 +232,38 @@ export function ClonePage() {
             </DialogContent>
           </Dialog>
         </header>
-        <div className="relative grid min-h-0 flex-1 grid-cols-[clamp(8rem,19%,14rem)_minmax(0,1fr)_clamp(14rem,32%,24rem)] overflow-hidden">
+        <div className="relative grid min-h-0 flex-1 grid-cols-[var(--saved-voices-width)_minmax(0,1fr)_clamp(14rem,32%,24rem)] overflow-hidden"
+          style={{ '--saved-voices-width': voicesCollapsed ? '40px' : 'clamp(8rem, 19%, 14rem)' } as React.CSSProperties}>
           <aside aria-label={t('clone.saved_profiles')} className="flex min-h-0 min-w-0 flex-col border-e border-border/55 bg-sidebar/45">
-            <h2 className="flex items-center gap-2 px-3 py-3 text-sm font-semibold">
-              <UsersRoundIcon aria-hidden="true" className="size-4 shrink-0 text-primary" />
-              {t('clone.saved_profiles')}
-            </h2>
-            <VoiceSetup compact onChosen={finishChoice} />
+            <div className="flex min-h-11 items-center gap-1 px-1">
+              {!voicesCollapsed && <h2 className="flex min-w-0 flex-1 items-center gap-2 ps-2 text-sm font-semibold">
+                <UsersRoundIcon aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                <span className="truncate">{t('clone.saved_profiles')}</span>
+              </h2>}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="shrink-0"
+                aria-label={t('clone.toggle_saved_voices')}
+                title={t('clone.toggle_saved_voices')}
+                aria-expanded={!voicesCollapsed}
+                aria-controls="clone-saved-voices"
+                onClick={() => {
+                  setVoicesCollapsed(!voicesCollapsed);
+                  try {
+                    localStorage.setItem(SAVED_VOICES_COLLAPSED_KEY, String(!voicesCollapsed));
+                  } catch {
+                    // The sidebar can still toggle without persistent storage.
+                  }
+                }}
+              >
+                {voicesCollapsed ? <PanelLeftOpenIcon aria-hidden="true" /> : <PanelLeftCloseIcon aria-hidden="true" />}
+              </Button>
+            </div>
+            <div id="clone-saved-voices" className={voicesCollapsed ? 'hidden' : 'contents'}>
+              <VoiceSetup compact onChosen={finishChoice} />
+            </div>
           </aside>
           <section aria-label={t('clone.title')} className="flex min-h-0 min-w-0 flex-col">
             <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">

@@ -584,6 +584,7 @@
     "duration": "Durasi",
     "auto": "Otomatis",
     "optional": "(Opsional)",
+    "toggle_saved_voices": "Tampilkan atau sembunyikan suara tersimpan",
     "toggle_sidebar": "Alihkan Bilah Sisi",
     "delete_profile": "Hapus profil",
     "personality_narrator": "Narator",

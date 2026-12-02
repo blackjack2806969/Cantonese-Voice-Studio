@@ -584,6 +584,7 @@
     "duration": "Varaktighet",
     "auto": "Auto",
     "optional": "(Valfritt)",
+    "toggle_saved_voices": "Visa eller dölj sparade röster",
     "toggle_sidebar": "Växla sidofält",
     "delete_profile": "Ta bort profil",
     "personality_narrator": "Berättare",

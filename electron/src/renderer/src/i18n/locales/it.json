@@ -586,6 +586,7 @@
     "duration": "Durata",
     "auto": "Automatico",
     "optional": "(Facoltativo)",
+    "toggle_saved_voices": "Mostra o nascondi le voci salvate",
     "toggle_sidebar": "Attiva/disattiva la barra laterale",
     "delete_profile": "Elimina profilo",
     "personality_narrator": "Narratore",

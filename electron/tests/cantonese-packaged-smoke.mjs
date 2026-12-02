@@ -4,6 +4,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { copyFile, lstat, mkdir, mkdtemp, readFile, readdir, readlink, realpath, rename, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { closePackagedElectron } from './desktop-harness-exit.mjs';
 import { exerciseToneEditor } from './cantonese-tone-flow.mjs';
 import { CANTONESE_PRODUCT_NAME, CANTONESE_VERSION } from '../../config/app-config.mjs';
 
@@ -64,6 +65,7 @@ function navigation(page) {
 }
 
 const savedVoices = page => page.getByRole('main').getByRole('complementary', { name: 'Saved voices', exact: true });
+const toggleSavedVoices = page => savedVoices(page).getByRole('button', { name: 'Toggle saved voices', exact: true });
 const recentTakes = page => page.getByRole('main').getByRole('complementary', { name: 'History', exact: true });
 const scriptInput = page => page.locator('[data-clone-script]');
 const referencePanel = page => page.getByRole('region', { name: 'Reference recording', exact: true });
@@ -167,6 +169,7 @@ const firstLaunch = performance.now();
 let app = await launch();
 app.process().stderr?.on('data', chunk => process.stderr.write(chunk));
 let page;
+let acceptanceFailed = false;
 try {
   page = await app.firstWindow();
   await page.waitForURL('app://voicestudio/**');
@@ -261,6 +264,27 @@ try {
   await savedVoices(page).getByRole('button', { name: 'Demo Voice', exact: true }).click();
   assert.equal(await scriptInput(page).inputValue(), '你好，聽日見。See you tomorrow.');
   assert.match(page.url(), /#\/clone$/);
+  const demoVoiceCard = savedVoices(page).getByRole('button', { name: 'Demo Voice', exact: true });
+  const cloneWorkspace = page.getByRole('region', { name: 'Voice cloning', exact: true });
+  assert.equal(await toggleSavedVoices(page).getAttribute('aria-expanded'), 'true');
+  const expanded = await cloneWorkspace.boundingBox();
+  const history = await recentTakes(page).boundingBox();
+  await page.screenshot({ path: resolve(captures, 'clone-saved-voices-expanded.png') });
+  await toggleSavedVoices(page).press('Enter');
+  assert.equal(await toggleSavedVoices(page).getAttribute('aria-expanded'), 'false');
+  await demoVoiceCard.waitFor({ state: 'hidden' });
+  assert.equal((await savedVoices(page).boundingBox()).width, 40);
+  assert((await cloneWorkspace.boundingBox()).width > expanded.width);
+  assert.deepEqual(await recentTakes(page).boundingBox(), history);
+  assert.equal(await scriptInput(page).inputValue(), '你好，聽日見。See you tomorrow.');
+  await page.screenshot({ path: resolve(captures, 'clone-saved-voices-collapsed.png') });
+  await navigation(page).getByRole('link', { name: 'History', exact: true }).press('Enter');
+  await page.waitForURL(/#\/history$/);
+  await navigation(page).getByRole('link', { name: 'Clone', exact: true }).press('Enter');
+  await toggleSavedVoices(page).waitFor();
+  assert.equal(await toggleSavedVoices(page).getAttribute('aria-expanded'), 'false');
+  await toggleSavedVoices(page).press('Space');
+  assert.equal(await demoVoiceCard.getAttribute('aria-current'), 'true');
   await install.waitFor();
   assert.equal(await page.getByRole('button', { name: 'Synthesize audio', exact: true }).count(), 0);
   const empty = await page.evaluate(async () => {
@@ -343,8 +367,10 @@ try {
   await navigation(page).getByRole('link', { name: 'Clone', exact: true }).press('Enter');
   console.log('PASS: local backend recognizes the installed OmniVoice weights.');
   await page.screenshot({ path: resolve(captures, 'clone-installed.png') });
+  await toggleSavedVoices(page).click();
   const cache = await app.evaluate(({ app }) => app.getPath('userData'));
-  await app.close();
+  console.log('SHUTDOWN: closing the installed-model launch before testing shared caches.');
+  await closePackagedElectron(app);
   const legacyHub = resolve(cleanHome, '.cache/huggingface/hub');
   const originalApp = resolve(cleanHome, 'Library', 'Application Support', 'VoiceStudio');
   const originalModels = resolve(originalApp, 'runtime/models');
@@ -383,6 +409,9 @@ try {
   assert(shared.models[0].installed);
   assert(shared.models.some(model => model.repo_id === (upstreamAsrHub ? upstreamAsr : whisperRepo) && model.shared_read_only));
   await page.goto('app://voicestudio/#/clone');
+  await toggleSavedVoices(page).waitFor();
+  assert.equal(await toggleSavedVoices(page).getAttribute('aria-expanded'), 'false');
+  await toggleSavedVoices(page).click();
   await page.getByText('OmniVoice weights are for non-commercial use.', { exact: false }).waitFor();
   await page.getByRole('button', { name: /^Licence:.*OmniVoice/i }).click();
   const licence = page.getByRole('dialog');
@@ -474,6 +503,7 @@ try {
   }
   console.log('PASS: both Clone and History opened the selected WAV directly in the pitch editor.');
 
+  console.log('PITCH: starting playback, edit and export acceptance.');
   await exerciseToneEditor(page, 'app://voicestudio', captures, async wav =>
     verifyNativeDrag(page.getByRole('button', { name: 'Drag WAV file', exact: true }), wav));
   await copyFile(resolve(captures, 'editor-en.png'), resolve(captures, 'ui-02-cantonese-pitch-editor.png'));
@@ -514,6 +544,9 @@ try {
     try {
       await page.getByRole('button', { name: `Generate ${count} takes`, exact: true }).click();
       await page.getByRole('button', { name: `Generating take 1 of ${count}`, exact: true }).waitFor();
+      await toggleSavedVoices(page).click();
+      assert.equal(await scriptInput(page).inputValue(), script);
+      await toggleSavedVoices(page).click();
       for (let index = 1; index <= count; index++) {
         const row = takeRow(index, count);
         await row.waitFor({ timeout: 12 * 60 * 1000 });
@@ -598,6 +631,11 @@ try {
   assert.equal(await audioInput.count(), 0);
   assert.equal(await reference.getByRole('button', { name: 'Record', exact: true }).count(), 0);
   assert(await transcript.isEditable(), 'The automatically filled reference transcript must be editable');
+  const audioSrc = await reference.locator('audio').getAttribute('src');
+  await toggleSavedVoices(page).click();
+  assert.equal(await transcript.inputValue(), text.trim());
+  assert.equal(await reference.locator('audio').getAttribute('src'), audioSrc);
+  await toggleSavedVoices(page).click();
   assert.equal(await scriptInput(page).inputValue(), draft);
   await referencePanel(page).getByRole('button', { name: 'Transcript', exact: true }).click();
   await transcript.waitFor({ state: 'hidden' });
@@ -651,9 +689,19 @@ try {
   assert(!privateModels.includes(repoCache) && !privateModels.includes(originalWhisper));
   assert(!privateModels.includes(modelDirectory(whisperRepo)));
   console.log('PASS: upstream and manually selected caches were used directly and remained unchanged.');
+} catch (error) {
+  acceptanceFailed = true;
+  console.error('Packaged acceptance failed:', error);
+  throw error;
 } finally {
-  if (page) await page.screenshot({ path: resolve(captures, 'last-screen.png'), fullPage: true }).catch(() => {});
-  await app.close();
+  if (page) await page.screenshot({
+    path: resolve(captures, 'last-screen.png'), fullPage: true, timeout: 5000,
+  }).catch(error => console.warn('Could not capture final screenshot:', error.message));
+  console.log('SHUTDOWN: closing packaged Electron.');
+  await closePackagedElectron(app).catch(error => {
+    if (!acceptanceFailed) throw error;
+    console.error('Additional shutdown failure:', error);
+  });
 }
 
 for (const [file, wav] of dragExports) assert.deepEqual(await readFile(file), wav);

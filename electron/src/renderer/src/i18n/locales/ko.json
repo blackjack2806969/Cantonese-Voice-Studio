@@ -582,6 +582,7 @@
     "duration": "길이",
     "auto": "자동",
     "optional": "(선택사항)",
+    "toggle_saved_voices": "저장된 음성 표시 전환",
     "toggle_sidebar": "사이드바 전환",
     "delete_profile": "프로필 삭제",
     "personality_narrator": "내레이터",

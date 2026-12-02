@@ -584,6 +584,7 @@
     "duration": "Dauer",
     "auto": "Automatisch",
     "optional": "(Optional)",
+    "toggle_saved_voices": "Gespeicherte Stimmen ein- oder ausblenden",
     "toggle_sidebar": "Seitenleiste umschalten",
     "delete_profile": "Profil löschen",
     "personality_narrator": "Erzähler",

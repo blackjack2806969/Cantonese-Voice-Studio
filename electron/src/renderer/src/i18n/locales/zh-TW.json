@@ -584,6 +584,7 @@
     "duration": "持續時間",
     "auto": "汽車",
     "optional": "（可選）",
+    "toggle_saved_voices": "展開或收合已儲存聲音",
     "toggle_sidebar": "切換側邊欄",
     "delete_profile": "刪除個人資料",
     "personality_narrator": "旁白",

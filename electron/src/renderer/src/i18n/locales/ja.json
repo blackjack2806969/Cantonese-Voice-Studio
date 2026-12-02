@@ -584,6 +584,7 @@
     "duration": "期間",
     "auto": "自動",
     "optional": "(オプション)",
+    "toggle_saved_voices": "保存済みの音声の表示を切り替える",
     "toggle_sidebar": "サイドバーの切り替え",
     "delete_profile": "プロフィールの削除",
     "personality_narrator": "ナレーター",

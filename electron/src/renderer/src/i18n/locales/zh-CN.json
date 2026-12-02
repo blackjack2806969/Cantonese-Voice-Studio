@@ -734,6 +734,7 @@
     "select_profile": "使用此声音",
     "style_placeholder": "例如：耳语",
     "synthesize": "合成音频",
+    "toggle_saved_voices": "展开或收起已保存声音",
     "toggle_sidebar": "切换侧边栏",
     "transcript": "转写文本",
     "tshift": "t_shift",

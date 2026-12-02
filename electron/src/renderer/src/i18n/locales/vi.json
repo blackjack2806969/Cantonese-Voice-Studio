@@ -584,6 +584,7 @@
     "duration": "Thời lượng",
     "auto": "Tự động",
     "optional": "(Tùy chọn)",
+    "toggle_saved_voices": "Hiện hoặc ẩn giọng nói đã lưu",
     "toggle_sidebar": "Chuyển đổi thanh bên",
     "delete_profile": "Xóa hồ sơ",
     "personality_narrator": "Người kể chuyện",

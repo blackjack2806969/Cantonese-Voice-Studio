@@ -608,6 +608,7 @@
     "duration": "المدة",
     "auto": "تلقائي",
     "optional": "(اختياري)",
+    "toggle_saved_voices": "تبديل عرض الأصوات المحفوظة",
     "toggle_sidebar": "تبديل الشريط الجانبي",
     "delete_profile": "حذف الملف الشخصي",
     "personality_narrator": "الراوي",

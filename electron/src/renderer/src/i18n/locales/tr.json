@@ -584,6 +584,7 @@
     "duration": "Süre",
     "auto": "Otomatik",
     "optional": "(İsteğe bağlı)",
+    "toggle_saved_voices": "Kaydedilen sesleri göster veya gizle",
     "toggle_sidebar": "Kenar Çubuğunu Değiştir",
     "delete_profile": "Profili sil",
     "personality_narrator": "Anlatıcı",

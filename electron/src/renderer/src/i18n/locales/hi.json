@@ -584,6 +584,7 @@
     "duration": "अवधि",
     "auto": "ऑटो",
     "optional": "(वैकल्पिक)",
+    "toggle_saved_voices": "सेव की गई आवाज़ें दिखाएँ या छिपाएँ",
     "toggle_sidebar": "साइडबार टॉगल करें",
     "delete_profile": "प्रोफ़ाइल हटाएँ",
     "personality_narrator": "कथावाचक",

@@ -583,6 +583,7 @@
     "voice_source": "Fonte de voz",
     "seed_label": "Semente",
     "seed_reroll": "Nova semente",
+    "toggle_saved_voices": "Amosar ou agochar as voces gardadas",
     "toggle_sidebar": "Alterna a barra lateral",
     "personality_narrator": "Narrador",
     "personality_casual": "Casual",

@@ -584,6 +584,7 @@
     "duration": "Duur",
     "auto": "Automatisch",
     "optional": "(Optioneel)",
+    "toggle_saved_voices": "Opgeslagen stemmen tonen of verbergen",
     "toggle_sidebar": "Schakel zijbalk in",
     "delete_profile": "Profiel verwijderen",
     "personality_narrator": "Verteller",

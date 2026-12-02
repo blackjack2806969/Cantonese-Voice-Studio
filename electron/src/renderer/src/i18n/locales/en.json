@@ -583,6 +583,7 @@
     "voice_source": "Voice Source",
     "seed_label": "Seed",
     "seed_reroll": "New seed",
+    "toggle_saved_voices": "Toggle saved voices",
     "toggle_sidebar": "Toggle sidebar",
     "personality_narrator": "Narrator",
     "personality_casual": "Casual",

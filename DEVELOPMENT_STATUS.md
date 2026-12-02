@@ -442,3 +442,21 @@ physical Mac remains open.
 - Clone's Show log action opens the existing local Logs viewer and Copy visible
   log control in place. Startup Copy Diagnostics remains available before
   readiness. The packaged smoke exercises the viewer and native clipboard.
+
+## v0.4.10 — collapsible Saved Voices candidate
+
+- Based on the v0.4.8 application at `addb5dc499`. The Cantonese Clone Saved
+  Voices panel defaults to expanded and can collapse to a 40 px rail. Clone
+  remembers the preference locally. The central workspace gains that space and
+  the History width stays fixed. The Pitch Editor and its tests match v0.4.8.
+- The macOS acceptance harness retains bounded shutdown and the full workflow
+  gates. It now checks the rail, layout, navigation and restart persistence,
+  voice selection, reference and transcript retention, and toggling mid-batch.
+- TypeScript, locale checks and the Electron build passed. 106 focused UI tests
+  and six shutdown tests passed. An actual Linux Electron window with a local
+  fixture backend verified both widths (960 and 1280 px), English and
+  Traditional Chinese keyboard controls, restart persistence, unchanged Clone
+  inputs and completion of a three-take run while toggling.
+- Expanded and collapsed screenshots were captured from that Electron window.
+  Packaged macOS ARM64 and physical Mac acceptance are pending. No installer
+  was published.
