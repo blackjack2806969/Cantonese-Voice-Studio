@@ -1,0 +1,72 @@
+name: Publish verified v0.4.8 candidate
+on:
+  push:
+    branches: [release-validation/v0.4.8]
+    paths: ['.github/workflows/publish-v048-verified.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'blackjack2806969/Cantonese-Voice-Studio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_SHA: addb5dc4993df8adff83eb90512683bf86dab300
+      RELEASE_TAG: cantonese-macos-0.4.8
+    steps:
+      - name: Verify completed acceptance and exact retained installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/runs/46836389001" | jq -e '.head_sha == "d6da646c7c2541a0e42de2c0dc6f5b3e1bc890ff" and .status == "completed" and .conclusion == "success" and .run_attempt == 1'
+          gh api "repos/$GH_REPO/actions/runs/46836389001/jobs" | jq -e 'any(.jobs[]; .id == 143305776570 and .conclusion == "success" and any(.steps[]; .name == "Verify branding and behaviour in the application installed from the DMG" and .conclusion == "success"))'
+          gh api "repos/$GH_REPO/actions/runs/46832783752" | jq -e --arg sha "$BUILD_SHA" '.head_sha == $sha and .status == "completed" and .run_attempt == 1'
+          gh api "repos/$GH_REPO/actions/artifacts/15582261139" | jq -e --arg sha "$BUILD_SHA" '.workflow_run.id == 46832783752 and .workflow_run.head_sha == $sha and .name == "Cantonese-Voice-Studio-macOS-arm64" and .digest == "sha256:243f4aaf93d7a8f7b966872500ded099577cf22738c1e51d919da25ae671915e" and .expired == false'
+      - name: Download the exact tested artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: '15582261139'
+          run-id: '46832783752'
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          path: installers
+      - name: Publish tested installers as prerelease
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t dmgs < <(find installers -type f -name 'Cantonese-Voice-Studio-0.4.8-mac-arm64.dmg')
+          mapfile -t zips < <(find installers -type f -name '*0.4.8*arm64*.zip')
+          test "${#dmgs[@]}" -eq 1
+          test "${#zips[@]}" -eq 1
+          test -s "${dmgs[0]}"
+          test -s "${zips[0]}"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite."
+            exit 1
+          fi
+          if ! gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" >/dev/null 2>&1; then
+            gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$RELEASE_TAG" -f sha="$BUILD_SHA"
+          fi
+          test "$(gh api "repos/$GH_REPO/commits/$RELEASE_TAG" --jq .sha)" = "$BUILD_SHA"
+          cat > release-notes.md <<'NOTES'
+          **macOS ARM64 prerelease — packaged acceptance passed; physical M1 Ultra acceptance pending.**
+
+          - Fixes repeated startup health-access logs incorrectly extending a stalled startup's waiting budget.
+          - Shows backend startup phases and enables Copy Diagnostics before the workspace opens.
+          - Defers terminal integration setup until the window is ready to display.
+          - Restores Show log and Copy visible log in Clone using the existing local logging infrastructure.
+          - Retains offline inference, model-library reuse, saved voices, History, multiple takes, native WAV drag-out and Pitch Editor.
+
+          The exact retained v0.4.8 DMG passed installed-app ARM64 retesting (first renderer 3.72 s; backend ready 13.19 s on the hosted runner), including local log copying, offline synthesis and transcription, native drag-out and pitch editing. These are CI measurements, not physical M1 Ultra measurements. The precise cause of the previously reported physical startup stall remains unconfirmed; an upgrade and performance check on that Mac is still required.
+
+          Quit the previous version before upgrading. Back up important user data. Keep [v0.4.4](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.4) as the fallback.
+
+          [Original build and installers](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46832783752) · [Successful installed-app retest](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46836389001) · [Source](https://github.com/blackjack2806969/Cantonese-Voice-Studio/tree/addb5dc4993df8adff83eb90512683bf86dab300)
+
+          Built from [VoiceStudio](https://github.com/debpalash/VoiceStudio), with existing licence and attribution notices. OmniVoice weights are non-commercial and the audio tokenizer has separate terms. Ad-hoc signed; not Developer ID notarized.
+          NOTES
+          gh release create "$RELEASE_TAG" --verify-tag --draft --prerelease --latest=false --title "Cantonese Voice Studio v0.4.8 for macOS" --notes-file release-notes.md "${dmgs[0]}" "${zips[0]}"
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease --latest=false
