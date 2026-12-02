@@ -4,6 +4,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { copyFile, lstat, mkdir, mkdtemp, readFile, readdir, readlink, realpath, rename, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { closePackagedElectron } from './desktop-harness-exit.mjs';
 import { exerciseToneEditor } from './cantonese-tone-flow.mjs';
 import { CANTONESE_PRODUCT_NAME, CANTONESE_VERSION } from '../../config/app-config.mjs';
 
@@ -167,6 +168,7 @@ const firstLaunch = performance.now();
 let app = await launch();
 app.process().stderr?.on('data', chunk => process.stderr.write(chunk));
 let page;
+let acceptanceFailed = false;
 try {
   page = await app.firstWindow();
   await page.waitForURL('app://voicestudio/**');
@@ -344,7 +346,8 @@ try {
   console.log('PASS: local backend recognizes the installed OmniVoice weights.');
   await page.screenshot({ path: resolve(captures, 'clone-installed.png') });
   const cache = await app.evaluate(({ app }) => app.getPath('userData'));
-  await app.close();
+  console.log('SHUTDOWN: closing the installed-model launch before testing shared caches.');
+  await closePackagedElectron(app);
   const legacyHub = resolve(cleanHome, '.cache/huggingface/hub');
   const originalApp = resolve(cleanHome, 'Library', 'Application Support', 'VoiceStudio');
   const originalModels = resolve(originalApp, 'runtime/models');
@@ -474,6 +477,7 @@ try {
   }
   console.log('PASS: both Clone and History opened the selected WAV directly in the pitch editor.');
 
+  console.log('PITCH: starting playback, edit and export acceptance.');
   await exerciseToneEditor(page, 'app://voicestudio', captures, async wav =>
     verifyNativeDrag(page.getByRole('button', { name: 'Drag WAV file', exact: true }), wav));
   await copyFile(resolve(captures, 'editor-en.png'), resolve(captures, 'ui-02-cantonese-pitch-editor.png'));
@@ -651,9 +655,19 @@ try {
   assert(!privateModels.includes(repoCache) && !privateModels.includes(originalWhisper));
   assert(!privateModels.includes(modelDirectory(whisperRepo)));
   console.log('PASS: upstream and manually selected caches were used directly and remained unchanged.');
+} catch (error) {
+  acceptanceFailed = true;
+  console.error('Packaged acceptance failed:', error);
+  throw error;
 } finally {
-  if (page) await page.screenshot({ path: resolve(captures, 'last-screen.png'), fullPage: true }).catch(() => {});
-  await app.close();
+  if (page) await page.screenshot({
+    path: resolve(captures, 'last-screen.png'), fullPage: true, timeout: 5000,
+  }).catch(error => console.warn('Could not capture final screenshot:', error.message));
+  console.log('SHUTDOWN: closing packaged Electron.');
+  await closePackagedElectron(app).catch(error => {
+    if (!acceptanceFailed) throw error;
+    console.error('Additional shutdown failure:', error);
+  });
 }
 
 for (const [file, wav] of dragExports) assert.deepEqual(await readFile(file), wav);

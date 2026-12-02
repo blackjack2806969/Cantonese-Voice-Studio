@@ -467,3 +467,23 @@ physical Mac remains open.
   both v0.4.8 and v0.4.9 under local Node 24 with empty captured stdout.
 - macOS ARM64 packaging and physical M1 Ultra acceptance are pending. The
   existing package checks also exercise the playhead and selected-region playback.
+
+### v0.4.9 packaged acceptance review
+
+- The original ARM64 build passed the build and audio gates and uploaded
+  [installer artifact 15598503221](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46866035856/artifacts/15598503221).
+  The installed-app step was still running when the job hit its 90-minute
+  limit. The reported Uvicorn shutdown line does not identify the caller or
+  the original failure. The full job log and screenshots were inaccessible
+  from this workspace.
+- Both [same-artifact retest attempts](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46887650102)
+  stopped before runner assignment. GitHub reported that no hosted runner
+  acquired the job and annotated the macOS ARM64 capacity constraint.
+- The packaged harness now prints the primary error before cleanup, limits
+  screenshot and close waits, and fails the run if a forced close is needed.
+  The new pitch metadata check uses bounded polling independent of animation
+  frames. Six shutdown tests, 43 editor and supervisor tests, and the
+  real-audio Chromium smoke passed. The shipped application code is unchanged.
+- Reuse the exact artifact for one full ARM64 retest when a runner is available.
+  GitHub lists expiry at 2026-12-16 11:30 UTC. Packaged acceptance is pending
+  and v0.4.8 remains the stable fallback.

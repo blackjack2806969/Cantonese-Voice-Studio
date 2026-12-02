@@ -12,7 +12,10 @@ export async function exerciseToneEditor(page, baseUrl, captures, verifyEditedEx
     .and(page.locator('button:enabled')).waitFor();
   const graph = page.getByRole('img', { name: /Speech waveform/ });
   const before = page.getByLabel('Before (original)', { exact: true });
-  await page.waitForFunction(() => document.querySelector('audio[aria-label="Before (original)"]')?.readyState >= 1);
+  await page.waitForFunction(() => {
+    const player = document.querySelector('audio[aria-label="Before (original)"]');
+    return player?.readyState >= 1 && Number.isFinite(player.duration);
+  }, undefined, { polling: 100, timeout: 10000 });
   await graph.scrollIntoViewIfNeeded();
   const rect = await graph.boundingBox();
   await page.mouse.click(rect.x + rect.width * .05, rect.y + 50);
