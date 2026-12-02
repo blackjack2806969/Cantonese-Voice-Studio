@@ -115,6 +115,13 @@ const bridge: VoiceStudioBridge = {
     onState: (cb) => subscribe<AccountPublicState>('account:state', cb),
   },
   backend: {
+    ...(process.env.VOICESTUDIO_CANTONESE_BUNDLED === '1' ? {
+      installOmniVoice: (locale: string) => ipcRenderer.invoke('omnivoice:install', locale) as Promise<void>,
+      onOmniVoiceDownloadProgress: (cb: (percent: number) => void) => subscribe('omnivoice:download-progress', cb),
+      installWhisperSmall: (locale: string) => ipcRenderer.invoke('whisper-small:install', locale) as Promise<boolean>,
+      chooseModelLibrary: (automatic: boolean) => ipcRenderer.invoke('cantonese-model-library:choose', automatic) as Promise<boolean>,
+      onWhisperDownloadProgress: (cb: (percent: number) => void) => subscribe('whisper-small:download-progress', cb),
+    } : {}),
     getStatus: () => ipcRenderer.invoke('backend:getStatus') as Promise<BackendStatus>,
     acknowledgeCrash: () => ipcRenderer.invoke('backend:acknowledgeCrash'),
     onStatus: (cb) => subscribe<BackendStatus>('backend:status', cb),
@@ -187,6 +194,11 @@ const bridge: VoiceStudioBridge = {
     extractScript: (input) => ipcRenderer.invoke('files:extractScript', input) as Promise<string>,
     saveAudio: (req: SaveAudioRequest) =>
       ipcRenderer.invoke('files:saveAudio', req) as Promise<SaveAudioResult>,
+    ...(process.platform === 'darwin' && process.env.VOICESTUDIO_CANTONESE_BUNDLED === '1' ? {
+      prepareAudioDrag: (req: SaveAudioRequest) =>
+        ipcRenderer.invoke('files:prepareAudioDrag', req) as Promise<string>,
+      startAudioDrag: (name: string) => ipcRenderer.send('files:startAudioDrag', name),
+    } : {}),
     saveData: (req) => ipcRenderer.invoke('files:saveData', req) as Promise<SaveAudioResult>,
     revealPath: (path) => ipcRenderer.invoke('files:revealPath', path) as Promise<void>,
     openExternal: (url) => ipcRenderer.invoke('files:openExternal', url) as Promise<void>,

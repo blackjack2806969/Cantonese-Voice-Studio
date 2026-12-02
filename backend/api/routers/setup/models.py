@@ -566,6 +566,29 @@ def list_models():
     Uses a 10 s response cache to avoid repeated ``scan_cache_dir()`` disk
     walks when the frontend polls.
     """
+    if os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1":
+        from services.cantonese_models import omnivoice_snapshot, shared_library, whisper_snapshots
+        from services.model_catalogue import CANTONESE_REFERENCE_ASR_REPO
+
+        repo = "k2-fsa/OmniVoice"
+        installed = [(repo, omnivoice_snapshot() is not None, False)]
+        installed.extend((key, True, shared) for key, _, _, shared in whisper_snapshots())
+        if not any(key == CANTONESE_REFERENCE_ASR_REPO for key, _, _ in installed):
+            installed.append((CANTONESE_REFERENCE_ASR_REPO, False, False))
+        return {
+            "target": "local",
+            "shared_library": shared_library(),
+            "models": [{
+                **next(item for item in KNOWN_MODELS if item["repo_id"] == model_repo),
+                "installed": is_installed,
+                "shared_read_only": shared,
+                "supported": True,
+                "curated": True,
+                "sidecar_managed": True,
+                "license_info": _model_license_info(model_repo),
+                "license_acceptance": _model_licence_acceptance(model_repo),
+            } for model_repo, is_installed, shared in installed],
+        }
     platform_tags = _current_platform_tags()
     cache_key = "models:local:" + ",".join(sorted(platform_tags))
     cached_response = _cached(cache_key)

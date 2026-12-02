@@ -1,4 +1,10 @@
 {
+  "cloneTakes": {
+    "countLabel": "生成版本數量",
+    "generate": "生成 {{count}} 個版本",
+    "progress": "正在生成第 {{index}} 個版本，共 {{count}} 個",
+    "take": "第 {{index}} 個版本，共 {{count}} 個"
+  },
   "cloneEmotion": {
     "title": "情緒",
     "off": "關閉",
@@ -578,6 +584,7 @@
     "duration": "持續時間",
     "auto": "汽車",
     "optional": "（可選）",
+    "toggle_saved_voices": "展開或收合已儲存聲音",
     "toggle_sidebar": "切換側邊欄",
     "delete_profile": "刪除個人資料",
     "personality_narrator": "旁白",
@@ -693,6 +700,7 @@
     "output_empty": "您產生的音訊將出現在此。",
     "output_meta": "{{duration}}s · 以 {{gen}}s 呈現",
     "download": "另存為...",
+    "drag_wav": "拖出 WAV 檔案",
     "download_format": "儲存格式",
     "download_wav": "WAV（無損）",
     "download_mp3": "MP3（檔案較小）",
@@ -2919,6 +2927,15 @@
     "pockettts_accepted_toast": "已接受 PocketTTS 條件。"
   },
   "engines": {
+    "omnivoice_runtime_unavailable": "OmniVoice 執行環境無法使用。請用 DMG 重新安裝 Cantonese Voice Studio。",
+    "omnivoice_ready": "OmniVoice 已安裝，可以離線生成語音。",
+    "omnivoice_install": "下載 OmniVoice",
+    "omnivoice_required": "本機語音合成需要 OmniVoice 模型",
+    "omnivoice_setup_body": "連線下載約 2.4 GB 的 OmniVoice 模型權重。文字和錄音留在這部 Mac。",
+    "omnivoice_setup_failed": "OmniVoice 下載失敗。請確認可連線至 Hugging Face、硬碟空間充足，然後重試。",
+    "omnivoice_preparing": "正在準備下載 OmniVoice…",
+    "omnivoice_downloading": "正在下載 OmniVoice（{{percent}}%）",
+    "omnivoice_license": "OmniVoice 模型權重只限非商業用途。音訊 tokenizer 另有授權條款。",
     "selectCpuFallback": "{{engine}}：正在 CPU 上執行 — {{reason}}",
     "selectWithCaveat": "已切換至 {{engine}} — {{reason}}",
     "acceptLicense": "接受許可",
@@ -4314,6 +4331,14 @@
     "credentials": "加入權杖",
     "logs": "開啟記錄"
   },
+  "sharedModelLibrary": {
+    "title": "共用模型庫",
+    "automatic": "自動偵測模型庫",
+    "choose": "選擇資料夾…",
+    "reset": "使用自動偵測",
+    "readOnly": "共用模型，唯讀",
+    "failed": "無法變更模型庫資料夾。"
+  },
   "modelInstall": {
     "queued": "等待開始…",
     "downloading": "正在下載…",
@@ -4475,5 +4500,28 @@
     "stop_dictation": "停止聽寫",
     "settings": "設定",
     "quit": "結束"
+  },
+  "tone": {
+    "saved_voices": "已儲存聲音",
+    "editor": "廣東話音高編輯器",
+    "history": "歷史記錄",
+    "edit_pitch": "編輯音高",
+    "title": "廣東話字調",
+    "help": "匯入「複製聲音」的輸出或錄音（WAV、MP3、M4A；最多120秒／25 MB）。拖曳選取音節，放大後微調範圍。字調預設會配合說話者的相對音域。加入三個音高控制點，上下拖曳或輸入Hz。Praat PSOLA保留語音頻譜包絡，清音區域保持不變，不會量化至音符。原始錄音和編輯記錄只儲存在這部電腦。",
+    "restore": "重開上次編輯",
+    "zoom": "縮放",
+    "graph": "語音波形和基頻（Hz）。拖曳選取範圍，或在下方輸入起點和終點。",
+    "start": "起點（秒）",
+    "end": "終點（秒）",
+    "shift": "音高偏移（半音）",
+    "presets": "廣東話相對字調預設",
+    "points": "加入音高控制點",
+    "point": "音高控制點",
+    "apply": "套用音高編輯",
+    "undo": "復原",
+    "before": "編輯前（原音）",
+    "after": "編輯後",
+    "export": "匯出WAV",
+    "import": "匯入錄音"
   }
 }

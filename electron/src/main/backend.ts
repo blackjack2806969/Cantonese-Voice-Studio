@@ -1,3 +1,4 @@
+import { offlineWorkerCommand } from './cantonese-sandbox';
 import { localDataIdentity } from './local-data-identity';
 import { decideMissingRuntime, runtimeWasInstalled } from './runtime-repair';
 import { windowsRocmInstalled, windowsRocmRequested } from './runtime-windows-rocm';
@@ -52,7 +53,7 @@ import {
   type InstallFailure,
 } from '../shared/utils/installFailure';
 import { runtimeSetupSupported } from './distribution';
-import { bundledPython, bundledRuntimeEnv } from './bundled-runtime';
+import { bundledPython, bundledRuntimeEnv, cantoneseModelLibraryEnv } from './bundled-runtime';
 import { asciiSafePthFiles } from './pth-ascii';
 import { devProbeStamped, writeDevProbeStamp } from './dev-probe-stamp';
 import { applyWeightLoadFallback, CrashJournal } from './crash-journal';
@@ -703,11 +704,12 @@ function childEnv(
   platform = process.platform,
 ): NodeJS.ProcessEnv {
   const bundled = app.isPackaged && !runtimeSetupSupported();
+  const cantonese = bundled && process.env.VOICESTUDIO_CANTONESE_BUNDLED === '1';
   const env: NodeJS.ProcessEnv = {
     ...(app.isPackaged && !bundled ? legacyStorageEnv(legacyTauriRoots()) : {}),
     ...process.env,
   };
-  const scopedRoot = app.isPackaged ? scopedRuntimeRoot() : null;
+  const scopedRoot = app.isPackaged && !cantonese ? scopedRuntimeRoot() : null;
   if (scopedRoot) {
     Object.assign(env, scopedStorageEnv(scopedRoot, env));
     for (const dir of [scopedStorage(scopedRoot).temp]) {
@@ -728,10 +730,12 @@ function childEnv(
   env.PYTHONUTF8 = '1';
   if (app.isPackaged && !runtimeSetupSupported()) {
     const selectedData = env.OMNIVOICE_DATA_DIR;
+    if (cantonese) Object.assign(env, cantoneseModelLibraryEnv(app.getPath('userData'), env));
     Object.assign(env, bundledRuntimeEnv(backendRoot(), app.getPath('userData')));
+    if (cantonese) env.OMNIVOICE_ENV_FILE = join(app.getPath('userData'), 'config', 'backend.env');
     // Keep an explicit data pointer even when its bookmark is stale/malformed.
     // Access must fail visibly; never redirect existing data to an empty default.
-    if (selectedData) env.OMNIVOICE_DATA_DIR = selectedData;
+    if (!cantonese && selectedData) env.OMNIVOICE_DATA_DIR = selectedData;
   }
   // Arms backend/core/parent_liveness.py: stdin EOF == "the shell is gone".
   env.OMNIVOICE_DESKTOP_CONTAINED = '1';
@@ -1271,7 +1275,7 @@ export class BackendSupervisor extends EventEmitter<{
   get port(): number {
     return this.localPort;
   }
-  private remoteUrl = loadRemoteBackend(this.remotePath);
+  private remoteUrl = process.env.VOICESTUDIO_CANTONESE_OFFLINE === '1' ? null : loadRemoteBackend(this.remotePath);
   private remoteSession: RemoteSession | null = null;
   private testedRemote: { url: string; session: RemoteSession | null } | null = null;
 
@@ -1305,6 +1309,7 @@ export class BackendSupervisor extends EventEmitter<{
   private lastChildOutputAt = 0;
   /** When the running readiness wait's budget started; a launch retry moves it. */
   private readinessClockAt = 0;
+  private startupStep?: string;
   /** The current managed launch's env and spawn time, for its own log. */
   private launchLog: BackendLaunchLog | null = null;
   /** Bumped on every start/shutdown so stale poll loops and exit handlers no-op. */
@@ -1384,6 +1389,8 @@ export class BackendSupervisor extends EventEmitter<{
 
   /** No URL argument: the sample is chosen from this app's pinned package artifacts. */
   checkSetupConnection(): Promise<SetupConnectionCheck> {
+    if (process.env.VOICESTUDIO_CANTONESE_OFFLINE === '1')
+      return Promise.resolve({ status: 'unavailable', checkedAt: Date.now() });
     if (this.setupCheck) return this.setupCheck;
     this.setupCheck = (async (): Promise<SetupConnectionCheck> => {
       if (!['installing', 'setup_required'].includes(this.stage) || this.remoteUrl)
@@ -1531,6 +1538,8 @@ export class BackendSupervisor extends EventEmitter<{
       status.setupPhase = this.setupPhase;
       status.setupProgress = this.setupProgress.snapshot();
     }
+    if ((this.stage === 'starting' || this.stage === 'attaching') && this.startupStep)
+      status.startupStep = this.startupStep;
     if (this.message !== undefined) status.message = this.message;
     if (this.failure) status.failure = this.failure;
     if (this.stage === 'setup_required' && this.setupSmartAppControl) {
@@ -1574,6 +1583,7 @@ export class BackendSupervisor extends EventEmitter<{
     this.identityProof = null;
     this.shuttingDown = false;
     this.startedAt = Date.now();
+    this.startupStep = undefined;
     this.exitCode = undefined;
     this.exitSignal = undefined;
     // Every launch begins with an empty child-output ring. A restart must not
@@ -2206,6 +2216,9 @@ export class BackendSupervisor extends EventEmitter<{
   }
 
   async testRemote(url: string, apiKey: string): Promise<RemoteBackendProbe> {
+    if (process.env.VOICESTUDIO_CANTONESE_OFFLINE === '1') {
+      return { ok: false, kind: 'invalid', target: url };
+    }
     const result = await probeRemoteBackend(url, apiKey);
     if (result.ok) this.testedRemote = { url: result.target, session: result.session };
     else this.testedRemote = null;
@@ -2220,6 +2233,9 @@ export class BackendSupervisor extends EventEmitter<{
   }
 
   async useRemote(url: string, apiKey: string): Promise<RemoteBackendProbe> {
+    if (process.env.VOICESTUDIO_CANTONESE_OFFLINE === '1') {
+      return { ok: false, kind: 'invalid', target: url };
+    }
     const trimmed = url.trim().replace(/\/+$/, '');
     let result;
     if (!apiKey.trim() && this.testedRemote?.url === trimmed) {
@@ -2528,6 +2544,9 @@ export class BackendSupervisor extends EventEmitter<{
     // forwarded to repair agents, so it is scrubbed once, here, at the source.
     line = scrubText(cleanProcessLine(line));
     if (!line) return;
+    // Polling a stationary startup produces access logs but does not advance startup.
+    if (fromChild && stream === 'out' && (this.stage === 'starting' || this.stage === 'attaching') &&
+        / - "GET \/health HTTP\/[^"]+" 503(?: |$)/.test(line)) return;
     if (stream === 'err' && !staleChild) this.crashes.captureLine(line);
     this.log.push(line);
     if (this.log.length > LOG_RING_LINES) this.log.splice(0, this.log.length - LOG_RING_LINES);
@@ -2676,7 +2695,8 @@ export class BackendSupervisor extends EventEmitter<{
     };
     void this.prepareDataIdentity(launch, gen);
     try {
-      child = spawn(command, args, {
+      const worker = offlineWorkerCommand(command, args);
+      child = spawn(worker.command, worker.args, {
         cwd: plan.cwd,
         env: processOptions.env,
         // stdin is the liveness contract: it stays open, unwritten, until quit.
@@ -2879,7 +2899,11 @@ export class BackendSupervisor extends EventEmitter<{
     );
   }
 
-  private async probe(baseUrl = this.baseUrl, identityOnly = false): Promise<boolean> {
+  private async probe(
+    baseUrl = this.baseUrl,
+    identityOnly = false,
+    onStarting?: (label: string) => void,
+  ): Promise<boolean> {
     this.lastProbeOutcome = 'ok';
     try {
       // This runs for the entire desktop session. Use the canonical, tiny
@@ -2903,6 +2927,13 @@ export class BackendSupervisor extends EventEmitter<{
         return false;
       }
       if (!res.ok) {
+        if (onStarting && marked && res.status === 503) {
+          const progress = await res.json().catch(() => null);
+          if (progress && typeof progress === 'object' &&
+              'status' in progress && progress.status === 'starting' &&
+              'label' in progress && typeof progress.label === 'string')
+            onStarting(scrubText(progress.label.slice(0, 160)));
+        }
         this.lastProbeOutcome = 'rejected';
         return false;
       }
@@ -2978,6 +3009,14 @@ export class BackendSupervisor extends EventEmitter<{
     patch: { managed?: boolean; message?: string | undefined },
     superviseAfter: boolean,
   ): Promise<boolean> {
+    if (process.env.VOICESTUDIO_CANTONESE_OFFLINE === '1' &&
+        (!this.child || this.remoteUrl || patch.managed === false)) {
+      this.setStage('failed', {
+        managed: false,
+        message: 'Offline mode requires its own local backend. Close the other VoiceStudio process and retry.',
+      });
+      return false;
+    }
     const credentials = await this.remoteCredentials();
     if (gen !== this.generation) return false;
     if (credentials === 'valid') {
@@ -3037,7 +3076,11 @@ export class BackendSupervisor extends EventEmitter<{
     const waitingStage = this.stage;
     let readyAttempt = 0;
     while (gen === this.generation && this.stage === waitingStage) {
-      const ready = await this.probe();
+      const ready = await this.probe(this.baseUrl, false, (label) => {
+        if (gen !== this.generation || this.stage !== waitingStage || this.startupStep === label) return;
+        this.startupStep = label;
+        this.emitStatus();
+      });
       // Child-exit recovery owns its own grace period. Its transition from
       // starting to attaching must retire this launch's readiness deadline.
       if (gen !== this.generation || this.stage !== waitingStage) return;
@@ -3070,6 +3113,7 @@ export class BackendSupervisor extends EventEmitter<{
         // already stands down for the advanced generation.)
         if (this.generation !== timedOutGeneration || this.shuttingDown) return;
         await this.killChild();
+        if (this.generation !== timedOutGeneration || this.shuttingDown) return;
         this.setStage('failed', {
           message: startupTimeoutMessage(this.port, budgetMs, {
             owned,

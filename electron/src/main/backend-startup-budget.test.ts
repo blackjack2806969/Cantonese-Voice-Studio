@@ -601,6 +601,44 @@ it('keeps waiting for a backend that is still printing past the budget', async (
   }
 });
 
+it('does not extend a stationary startup with its own health traffic, and retries cleanly', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  stubEnv();
+  vi.stubEnv('OMNIVOICE_PORT', '3900');
+  let ready = false;
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(
+    JSON.stringify(ready
+      ? { status: 'ok', version: 'test' }
+      : { status: 'starting', label: 'Preparing database…' }),
+    { status: ready ? 200 : 503, headers: { 'x-omnivoice-backend': 'test' } },
+  )));
+  const { child, stdout } = fakeChild();
+  mocks.spawn.mockReturnValue(child);
+  const supervisor = new BackendSupervisor();
+  try {
+    // Ensure the initial attach probes cannot mistake the fixture for a pre-existing backend.
+    const fetch = vi.mocked(globalThis.fetch);
+    fetch.mockRejectedValueOnce(new Error('not listening'));
+    fetch.mockRejectedValueOnce(new Error('not listening'));
+    await supervisor.start();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(supervisor.status.startupStep).toBe('Preparing database…');
+    for (let tick = 0; tick < 11; tick++) {
+      stdout.emit('data', 'INFO:     127.0.0.1:49152 - "GET /health HTTP/1.1" 503 Service Unavailable\n');
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+    await untilFailed(supervisor);
+    expect(supervisor.status.stage).toBe('failed');
+    expect(supervisor.status.message).not.toContain('503 Service Unavailable');
+    ready = true;
+    await supervisor.restart();
+    expect(supervisor.status.stage).toBe('ready');
+  } finally {
+    (supervisor as unknown as { child: null }).child = null;
+    await supervisor.shutdown();
+  }
+});
+
 it('fails a backend that printed once and then went quiet, at the plain budget', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
   stubEnv();

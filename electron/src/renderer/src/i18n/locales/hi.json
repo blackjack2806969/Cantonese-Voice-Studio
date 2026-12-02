@@ -1,4 +1,10 @@
 {
+  "cloneTakes": {
+    "countLabel": "टेक की संख्या",
+    "generate": "{{count}} टेक बनाएँ",
+    "progress": "टेक {{index}} / {{count}} बनाया जा रहा है",
+    "take": "टेक {{index}} / {{count}}"
+  },
   "cloneEmotion": {
     "title": "भावना",
     "off": "बंद",
@@ -578,6 +584,7 @@
     "duration": "अवधि",
     "auto": "ऑटो",
     "optional": "(वैकल्पिक)",
+    "toggle_saved_voices": "सेव की गई आवाज़ें दिखाएँ या छिपाएँ",
     "toggle_sidebar": "साइडबार टॉगल करें",
     "delete_profile": "प्रोफ़ाइल हटाएँ",
     "personality_narrator": "कथावाचक",
@@ -693,6 +700,7 @@
     "output_empty": "आपका जेनरेट किया गया ऑडियो यहां दिखाई देगा.",
     "output_meta": "{{duration}}s · {{gen}}s में प्रस्तुत किया गया",
     "download": "के रूप रक्षित करें…",
+    "drag_wav": "WAV फ़ाइल खींचें",
     "download_format": "फ़ाइल फ़ॉर्मेट",
     "download_wav": "WAV (लॉसलेस)",
     "download_mp3": "MP3 (छोटी फ़ाइल)",
@@ -2919,6 +2927,15 @@
     "pockettts_accepted_toast": "PocketTTS की शर्तें स्वीकार की गईं।"
   },
   "engines": {
+    "omnivoice_runtime_unavailable": "OmniVoice रनटाइम उपलब्ध नहीं है। DMG से Cantonese Voice Studio फिर से इंस्टॉल करें।",
+    "omnivoice_ready": "OmniVoice इंस्टॉल हो चुका है और ऑफ़लाइन आवाज़ बनाने के लिए तैयार है।",
+    "omnivoice_install": "Download OmniVoice",
+    "omnivoice_required": "OmniVoice weights are required for local speech",
+    "omnivoice_setup_body": "Connect to download about 2.4 GB of OmniVoice weights. Text and recordings stay on this Mac.",
+    "omnivoice_setup_failed": "OmniVoice download failed. Check access to Hugging Face and free disk space, then retry Download OmniVoice.",
+    "omnivoice_preparing": "Preparing OmniVoice download…",
+    "omnivoice_downloading": "Downloading OmniVoice ({{percent}}%)",
+    "omnivoice_license": "OmniVoice weights are for non-commercial use. Its audio tokenizer has separate terms.",
     "selectCpuFallback": "{{engine}}: CPU पर चल रहा है — {{reason}}",
     "selectWithCaveat": "{{engine}} पर स्विच किया गया — {{reason}}",
     "acceptLicense": "लाइसेंस स्वीकार करें",
@@ -4314,6 +4331,14 @@
     "credentials": "टोकन जोड़ें",
     "logs": "लॉग खोलें"
   },
+  "sharedModelLibrary": {
+    "title": "साझा मॉडल लाइब्रेरी",
+    "automatic": "लाइब्रेरी अपने आप खोजें",
+    "choose": "फ़ोल्डर चुनें…",
+    "reset": "अपने आप खोजें",
+    "readOnly": "साझा मॉडल, केवल पढ़ने के लिए",
+    "failed": "मॉडल लाइब्रेरी का फ़ोल्डर नहीं बदला जा सका।"
+  },
   "modelInstall": {
     "queued": "शुरू होने की प्रतीक्षा…",
     "downloading": "डाउनलोड हो रहा है…",
@@ -4475,5 +4500,28 @@
     "stop_dictation": "डिक्टेशन रोकें",
     "settings": "सेटिंग्स",
     "quit": "बंद करें"
+  },
+  "tone": {
+    "saved_voices": "Saved Voices",
+    "editor": "Cantonese Pitch Editor",
+    "history": "History",
+    "edit_pitch": "Edit Pitch",
+    "title": "Cantonese lexical tones",
+    "help": "Import a take from Clone or a recording (WAV, MP3, M4A; up to 120 seconds / 25 MB). Drag to select a syllable; zoom to refine it. Tone presets use the speaker’s relative pitch range. Add three points and drag vertically, or enter Hz. Praat PSOLA preserves the speech envelope; unvoiced regions stay unchanged. No musical-note quantization. Originals and edit recipes stay on this computer.",
+    "restore": "Reopen last edit",
+    "zoom": "Zoom",
+    "graph": "Speech waveform and F0 in Hz. Select a region by dragging, or enter start and end below.",
+    "start": "Start (seconds)",
+    "end": "End (seconds)",
+    "shift": "Shift (semitones)",
+    "presets": "Cantonese relative tone presets",
+    "points": "Add pitch points",
+    "point": "Pitch point",
+    "apply": "Apply pitch edit",
+    "undo": "Undo",
+    "before": "Before (original)",
+    "after": "After (edited)",
+    "export": "Export WAV",
+    "import": "Import recording"
   }
 }

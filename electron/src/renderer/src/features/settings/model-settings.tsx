@@ -1,4 +1,4 @@
-import { ChevronRightIcon, CpuIcon } from 'lucide-react';
+import { ChevronRightIcon, CpuIcon, MicIcon } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { buttonVariants } from '@/components/ui/button';
@@ -17,8 +17,29 @@ import { AecSettings } from './aec-settings';
 import { DiarisationSettings } from './model-list/diarisation-list';
 import { DictationList } from './model-list/dictation-list';
 import { EngineFamilyList } from './model-list/engine-family-list';
+import { EngineSetupNotice, useEngineSetup } from '@/components/engine-notice';
+import { CantoneseModelLibrary, CantoneseWhisperSetup } from '@/components/cantonese-whisper-setup';
+import { isCantoneseStudio } from '@/lib/cantonese-studio';
+import { useModelCatalogue } from './model-catalogue-query';
+import { ModelLicense } from './model-license';
 
 export { DiarisationSettings };
+
+function CantoneseOmniVoiceStatus() {
+  const { t } = useTranslation();
+  const setup = useEngineSetup('clone');
+  const model = useModelCatalogue().data?.models.find(item => item.repo_id === 'k2-fsa/OmniVoice');
+  return (
+    <SettingsSection icon={CpuIcon} title="OmniVoice">
+      {setup.blocked ? <EngineSetupNotice setup={setup} /> : (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t(setup.omniVoiceStatus === 'ready' ? 'engines.omnivoice_ready' : 'common.loading')}
+        </p>
+      )}
+      {model && <ModelLicense repoId={model.repo_id} label="OmniVoice" info={model.license_info} acceptance={model.license_acceptance} />}
+    </SettingsSection>
+  );
+}
 
 function FamilyIndex() {
   const { t } = useTranslation();
@@ -58,6 +79,7 @@ function FamilyIndex() {
  * model no engine claims) with its install and select actions on the row.
  */
 export function ModelSettings({ family }: { family?: ModelFamily }) {
+  const { t } = useTranslation();
   switch (family) {
     case undefined:
       return <FamilyIndex />;
@@ -90,6 +112,16 @@ export function ModelSettings({ family }: { family?: ModelFamily }) {
         </>
       );
     case 'tts':
-      return <EngineFamilyList family="tts" />;
+      return isCantoneseStudio() ? (
+        <>
+          <CantoneseOmniVoiceStatus />
+          <SettingsSection icon={MicIcon} title={t('failureAction.models_asr')}>
+            <CantoneseWhisperSetup />
+          </SettingsSection>
+          <SettingsSection icon={CpuIcon} title={t('sharedModelLibrary.title')}>
+            <CantoneseModelLibrary />
+          </SettingsSection>
+        </>
+      ) : <EngineFamilyList family="tts" />;
   }
 }

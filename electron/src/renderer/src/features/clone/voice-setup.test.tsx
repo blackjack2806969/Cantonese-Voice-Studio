@@ -52,18 +52,15 @@ const names = () =>
     .filter((button) => button.hasAttribute('data-choose'))
     .map((button) => button.getAttribute('aria-label'));
 
-it('lists cloned voices newest first, sorts by name on request and remembers it', () => {
-  const view = render(<VoiceSetup onChosen={() => {}} onBack={() => {}} />);
-  expect(names()).toEqual(['Adam', 'Mia', 'Zoe']);
+it.each([false, true])('sorts and remembers the voice order (compact=%s)', (compact) => {
+  mock.profiles = [voice('x', 'Beta', 2), voice('y', 'Alpha', 1)];
+  const view = render(<VoiceSetup compact={compact} onChosen={() => {}} />);
+  expect(names()).toEqual(['Beta', 'Alpha']);
   fireEvent.click(screen.getByRole('radio', { name: 'cloneFlow.sort_name' }));
-  expect(names()).toEqual(['Adam', 'Mia', 'Zoe']);
-  mock.profiles = [voice('x', 'Beta', 1), voice('y', 'Alpha', 2)];
+  expect(names()).toEqual(['Alpha', 'Beta']);
   view.unmount();
-  render(<VoiceSetup onChosen={() => {}} onBack={() => {}} />);
-  expect(screen.getByRole('radio', { name: 'cloneFlow.sort_name' })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
+  render(<VoiceSetup compact={compact} onChosen={() => {}} />);
+  expect(screen.getByRole('radio', { name: 'cloneFlow.sort_name' })).toHaveAttribute('aria-checked', 'true');
   expect(names()).toEqual(['Alpha', 'Beta']);
 });
 

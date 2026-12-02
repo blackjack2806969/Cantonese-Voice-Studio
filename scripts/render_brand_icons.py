@@ -80,5 +80,31 @@ def main():
         print("Skipped icon.icns: rebuild it on macOS (iconutil)")
 
 
+def cantonese():
+    """Render the fork's unmodified CAN Edition mark and installer headline."""
+    master = rasterize(ROOT / "electron/public/favicon-can.svg")
+    scaled(master, 512).save(ICONS / "cantonese.png")
+    scaled(master, 32).save(ICONS / "cantonese-32x32.png")
+    if sys.platform == "darwin" and shutil.which("iconutil"):
+        with tempfile.TemporaryDirectory() as tmp:
+            icns(master, pathlib.Path(tmp), ICONS / "cantonese.icns")
+    else:
+        master.save(ICONS / "cantonese.icns")
+
+    cantonese_dmg()
+
+
+def cantonese_dmg():
+    build = ICONS.parent
+    svg = (build / "dmg/background-cantonese.svg").read_text()
+    png = resvg_py.svg_to_bytes(svg_string=svg)
+    with Image.open(io.BytesIO(bytes(png))) as image:
+        width, height = image.size
+        image.save(build / "dmg-background-cantonese.png", dpi=(72, 72))
+    png = resvg_py.svg_to_bytes(svg_string=svg, width=width * 2, height=height * 2)
+    with Image.open(io.BytesIO(bytes(png))) as image:
+        image.save(build / "dmg-background-cantonese@2x.png", dpi=(144, 144))
+
+
 if __name__ == "__main__":
-    main()
+    (cantonese if sys.argv[1:] == ["--cantonese"] else main)()

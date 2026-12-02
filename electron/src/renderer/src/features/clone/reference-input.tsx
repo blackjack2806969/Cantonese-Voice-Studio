@@ -71,7 +71,7 @@ function useIngest(onAccept?: AcceptReference, sharedPick?: PickToken): IngestFn
 /** How much of a clip longer than the 5–15 s recommendation the active engine uses. */
 export function ReferenceUsageNote({ durationSeconds }: { durationSeconds: number | null }) {
   const { t } = useTranslation();
-  const { activeTts } = useEngines();
+  const { activeTts } = useEngines('tts');
   const note = referenceUsageNote(activeTts, durationSeconds);
   if (!note) return null;
   return (
@@ -86,9 +86,10 @@ export function ReferenceUsageNote({ durationSeconds }: { durationSeconds: numbe
 }
 
 export function UploadZone({
+  compact = false,
   onAccept,
   pickToken,
-}: { onAccept?: AcceptReference; pickToken?: PickToken } = {}) {
+}: { compact?: boolean; onAccept?: AcceptReference; pickToken?: PickToken } = {}) {
   const { t } = useTranslation();
   const ingestFile = useIngest(onAccept, pickToken);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -117,7 +118,8 @@ export function UploadZone({
       <label
         htmlFor={id}
         className={cn(
-          'flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/30 px-4 py-6 text-center transition-colors hover:border-primary/60 hover:bg-muted/50 focus-within:ring-3 focus-within:ring-ring/50',
+          'flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/30 text-center hover:border-primary/60 hover:bg-muted/50 focus-within:ring-3 focus-within:ring-ring/50',
+          compact ? 'h-full min-h-16 px-2 py-2' : 'min-h-36 flex-col px-4 py-6',
           dragging && 'border-primary bg-primary/10',
         )}
         onDragOver={(event) => {
@@ -127,7 +129,7 @@ export function UploadZone({
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
       >
-        <UploadCloudIcon className="size-6 text-muted-foreground" aria-hidden="true" />
+        <UploadCloudIcon className={cn('shrink-0 text-muted-foreground', compact ? 'size-4' : 'size-6')} aria-hidden="true" />
         <span className="text-[length:var(--text-label)] font-medium text-muted-foreground">
           {t('clone.drop_audio')}
         </span>
@@ -137,9 +139,10 @@ export function UploadZone({
 }
 
 export function RecordZone({
+  compact = false,
   onAccept,
   pickToken,
-}: { onAccept?: AcceptReference; pickToken?: PickToken } = {}) {
+}: { compact?: boolean; onAccept?: AcceptReference; pickToken?: PickToken } = {}) {
   const { t } = useTranslation();
   const ingestFile = useIngest(onAccept, pickToken);
   const rec = useRecording((file) => void ingestFile(file));
@@ -192,8 +195,8 @@ export function RecordZone({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-lg bg-muted/30 p-4">
-      <div className="flex justify-center py-2">{micButton}</div>
+    <div className={cn('flex flex-col rounded-lg bg-muted/30', compact ? 'gap-1 p-2' : 'gap-4 p-4')}>
+      <div className={cn('flex justify-center', compact ? '[&>*]:h-8 [&>*]:w-auto [&>*]:flex-row [&>*]:px-3 [&_svg]:size-4' : 'py-2')}>{micButton}</div>
       <RecordingInputs rec={rec} />
       {rec.isRecording ? (
         <div
@@ -234,7 +237,10 @@ export function RecordZone({
  * Upload and record side by side: both ways in are visible at once instead of
  * hidden behind a toggle. Stacks on narrow containers.
  */
-export function ReferenceSourcePicker({ onAccept }: { onAccept?: AcceptReference } = {}) {
+export function ReferenceSourcePicker({
+  compact = false,
+  onAccept,
+}: { compact?: boolean; onAccept?: AcceptReference } = {}) {
   const pickToken = useRef(0);
   // Leaving the picker (a clip was accepted, or the user cancelled) retires
   // every probe still running, so none can replace the choice afterwards.
@@ -246,9 +252,9 @@ export function ReferenceSourcePicker({ onAccept }: { onAccept?: AcceptReference
   }, []);
   return (
     <div className="@container">
-      <div className="grid gap-3 @md:grid-cols-2 [&>*]:min-w-0">
-        <UploadZone onAccept={onAccept} pickToken={pickToken} />
-        <RecordZone onAccept={onAccept} pickToken={pickToken} />
+      <div className={cn('grid [&>*]:min-w-0', compact ? 'gap-2 @min-[270px]:grid-cols-2' : 'gap-3 @md:grid-cols-2')}>
+        <UploadZone compact={compact} onAccept={onAccept} pickToken={pickToken} />
+        <RecordZone compact={compact} onAccept={onAccept} pickToken={pickToken} />
       </div>
     </div>
   );

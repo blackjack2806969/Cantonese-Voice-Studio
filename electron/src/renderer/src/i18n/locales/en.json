@@ -1,4 +1,10 @@
 {
+  "cloneTakes": {
+    "countLabel": "Number of takes",
+    "generate": "Generate {{count}} takes",
+    "progress": "Generating take {{index}} of {{count}}",
+    "take": "Take {{index}} of {{count}}"
+  },
   "cloneEmotion": {
     "title": "Emotion",
     "off": "Off",
@@ -434,6 +440,15 @@
     "offline_bar": "Engine busy, reconnecting automatically"
   },
   "engines": {
+    "omnivoice_runtime_unavailable": "The OmniVoice runtime is unavailable. Reinstall Cantonese Voice Studio from the DMG.",
+    "omnivoice_ready": "OmniVoice is installed and ready for offline speech.",
+    "omnivoice_install": "Download OmniVoice",
+    "omnivoice_required": "OmniVoice weights are required for local speech",
+    "omnivoice_setup_body": "Connect to download about 2.4 GB of OmniVoice weights. Text and recordings stay on this Mac.",
+    "omnivoice_setup_failed": "OmniVoice download failed. Check access to Hugging Face and free disk space, then retry Download OmniVoice.",
+    "omnivoice_preparing": "Preparing OmniVoice download…",
+    "omnivoice_downloading": "Downloading OmniVoice ({{percent}}%)",
+    "omnivoice_license": "OmniVoice weights are for non-commercial use. Its audio tokenizer has separate terms.",
     "selectCpuFallback": "{{engine}}: running on CPU — {{reason}}",
     "selectWithCaveat": "Switched to {{engine}} — {{reason}}",
     "none_ready_title": "Text-to-speech is not ready",
@@ -539,6 +554,7 @@
     "output_empty": "Your generated audio will appear here.",
     "output_meta": "{{duration}}s · rendered in {{gen}}s",
     "download": "Save as…",
+    "drag_wav": "Drag WAV file",
     "download_format": "Save format",
     "download_wav": "WAV (lossless)",
     "download_mp3": "MP3 (smaller file)",
@@ -567,6 +583,7 @@
     "voice_source": "Voice Source",
     "seed_label": "Seed",
     "seed_reroll": "New seed",
+    "toggle_saved_voices": "Toggle saved voices",
     "toggle_sidebar": "Toggle sidebar",
     "personality_narrator": "Narrator",
     "personality_casual": "Casual",
@@ -4314,6 +4331,14 @@
     "credentials": "Add token",
     "logs": "Open logs"
   },
+  "sharedModelLibrary": {
+    "title": "Shared model library",
+    "automatic": "Detect the library automatically",
+    "choose": "Choose folder…",
+    "reset": "Use automatic detection",
+    "readOnly": "Shared model, read-only",
+    "failed": "Could not change the model library folder."
+  },
   "modelInstall": {
     "queued": "Waiting to start…",
     "downloading": "Downloading…",
@@ -4475,5 +4500,28 @@
     "stop_dictation": "Stop dictation",
     "settings": "Settings",
     "quit": "Quit"
+  },
+  "tone": {
+    "saved_voices": "Saved Voices",
+    "editor": "Cantonese Pitch Editor",
+    "history": "History",
+    "edit_pitch": "Edit Pitch",
+    "title": "Cantonese lexical tones",
+    "help": "Import a take from Clone or a recording (WAV, MP3, M4A; up to 120 seconds / 25 MB). Drag to select a syllable; zoom to refine it. Tone presets use the speaker’s relative pitch range. Add three points and drag vertically, or enter Hz. Praat PSOLA preserves the speech envelope; unvoiced regions stay unchanged. No musical-note quantization. Originals and edit recipes stay on this computer.",
+    "restore": "Reopen last edit",
+    "zoom": "Zoom",
+    "graph": "Speech waveform and F0 in Hz. Select a region by dragging, or enter start and end below.",
+    "start": "Start (seconds)",
+    "end": "End (seconds)",
+    "shift": "Shift (semitones)",
+    "presets": "Cantonese relative tone presets",
+    "points": "Add pitch points",
+    "point": "Pitch point",
+    "apply": "Apply pitch edit",
+    "undo": "Undo",
+    "before": "Before (original)",
+    "after": "After (edited)",
+    "export": "Export WAV",
+    "import": "Import recording"
   }
 }

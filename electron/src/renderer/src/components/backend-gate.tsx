@@ -1,5 +1,5 @@
+import { isCantoneseStudio } from '@/lib/cantonese-studio';
 import { useVisibleInterval } from '@/lib/visible-interval';
-import { SetupGate } from './setup-gate';
 import { SetupProgressCard } from './setup-progress-card';
 import { ReportBug } from './report-bug';
 import { SetupAnalyticsConsent } from './analytics-consent';
@@ -123,6 +123,7 @@ export function delimitedDiagnostic(message?: string): string {
  * footer) stays mounted around it, so the splash-to-page swap shifts nothing.
  */
 export function BackendGate({ children, repairDock }: BackendGateProps) {
+  const focused = isCantoneseStudio();
   const { t } = useTranslation();
   const status = useBackendStatus();
   const [reachedReady, setReachedReady] = useState(false);
@@ -180,7 +181,7 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
   if (status.stage === 'ready' || busy)
     return (
       <div className="contents">
-        <SetupGate>{children}</SetupGate>
+        {children}
         {busy ? <BackendOfflineBar seconds={busySeconds} /> : null}
       </div>
     );
@@ -263,8 +264,14 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
   };
 
   const copyDiagnostics = async () => {
-    const text = scrubText([status.message, ...status.logTail].filter(Boolean).join('\n'));
     try {
+      const current = await getBridge()?.backend.getStatus?.() ?? status;
+      const text = scrubText([
+        `${current.stage} · ${Math.floor(current.elapsedMs / 1000)}s · port ${current.port}`,
+        current.startupStep,
+        current.message,
+        ...current.logTail,
+      ].filter(Boolean).join('\n'));
       await navigator.clipboard.writeText(text);
       setDiagnosticsCopied(true);
     } catch {
@@ -383,6 +390,9 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
               >
                 {stageText}
               </h1>
+              {running && status.startupStep && (
+                <p className="text-sm text-muted-foreground" role="status">{status.startupStep}</p>
+              )}
               {problemText ? (
                 <p
                   className={cn(
@@ -464,7 +474,7 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
           {setup ? <SetupUpdateNotice /> : null}
           {setup || installing || failed ? <DiagnosticConsent /> : null}
           {setup ? <SetupAnalyticsConsent analyticsDisabled={status.analyticsDisabled} /> : null}
-          {setupBlocked || (failed && status.diagnosis === 'auth_required') ? (
+          {!focused && (setupBlocked || (failed && status.diagnosis === 'auth_required')) ? (
             // Intel Macs only have a remote backend; an expired remote session is
             // repaired here because the gated workspace hides Settings.
             <RemoteBackendSettings />
@@ -493,10 +503,10 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
           ) : null}
           {/* A saved interpreter that broke later fails the launch, not setup: keep
               the way back to the managed runtime (or another interpreter) here. */}
-          {failed && !status.remote ? <ExistingPythonSettings onlyWhenSelected /> : null}
+          {!focused && failed && !status.remote ? <ExistingPythonSettings onlyWhenSelected /> : null}
 
           {/* 3. The one primary action, then the two disclosures. */}
-          {setup || failed || canTroubleshoot ? (
+          {setup || failed || canTroubleshoot || (focused && running) ? (
             <div className="flex flex-wrap items-center gap-2">
               {wrongArchitecture ? (
                 <ExternalLink href={RELEASES_URL} variant="secondary">
@@ -591,6 +601,12 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
                   )}
                 </>
               ) : null}
+              {focused && running && (
+                <Button variant="outline" onClick={() => void copyDiagnostics()}>
+                  <ClipboardCopyIcon data-icon="inline-start" />
+                  {diagnosticsCopied ? t('backend.diagnostics_copied') : t('backend.copy_diagnostics')}
+                </Button>
+              )}
               <div className="ms-auto flex flex-wrap gap-1">
                 {canTroubleshoot ? (
                   <PanelToggle
@@ -663,7 +679,7 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
                 status={status}
                 regionDisabled={restarting || installStuck}
                 showPython={!setupBlocked}
-                showRemote={!setupBlocked}
+                showRemote={!focused && !setupBlocked}
               />
             </section>
           ) : null}
@@ -704,7 +720,7 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
   if (recovering)
     return (
       <div className="contents">
-        <SetupGate>{children}</SetupGate>
+        {children}
         {gate}
       </div>
     );

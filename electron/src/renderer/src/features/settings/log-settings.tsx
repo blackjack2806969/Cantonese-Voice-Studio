@@ -11,6 +11,7 @@ import { useBackendStatus } from '@/hooks/use-backend-status';
 import { logSeverity, stripLogAnsi, type LogSeverity } from '@/lib/log-format';
 import { openRepairAgent } from '@/lib/repair-agent-events';
 import { cn } from '@/lib/utils';
+import { isCantoneseStudio } from '@/lib/cantonese-studio';
 import {
   getFrontendLogs,
   clearFrontendLogs,
@@ -103,7 +104,7 @@ export function LogSettings() {
           }}
           className="mx-1 h-7 min-w-40 flex-1 @2xl:max-w-xl"
         />
-        <Button
+        {!isCantoneseStudio() && <Button
           variant="ghost"
           size="sm"
           aria-label={t('repairAgent.title')}
@@ -113,7 +114,7 @@ export function LogSettings() {
         >
           <BotIcon />
           <span className="hidden @3xl:inline">{t('repairAgent.title')}</span>
-        </Button>
+        </Button>}
         <Button
           variant="ghost"
           size="sm"

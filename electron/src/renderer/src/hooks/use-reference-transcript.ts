@@ -36,9 +36,13 @@ export function useReferenceTranscript(file: File | null, { skip = false } = {})
       setState('idle');
       return;
     }
+    const before = cloneSettingsStore.state.refText;
+    if (before.trim()) {
+      setState('idle');
+      return;
+    }
     const controller = new AbortController();
     const finishActivity = beginAppActivity('transcription');
-    const before = cloneSettingsStore.state.refText;
     setState('busy');
     setRecommended(null);
     void (async () => {
@@ -53,15 +57,15 @@ export function useReferenceTranscript(file: File | null, { skip = false } = {})
           signal: controller.signal,
         });
         if (controller.signal.aborted) return;
+        const text = result.text.trim();
         if (
           !cloneSettingsStore.state.selectedProfileId &&
           cloneSettingsStore.state.refText === before
         ) {
-          const text = result.text.trim();
           setCloneSetting('refText', text);
           autoFilled.current = text;
         }
-        setState('ready');
+        setState(text ? 'ready' : 'failed');
       } catch (error) {
         if (!controller.signal.aborted) {
           const detail = error instanceof ApiError ? error.payload?.detail : null;

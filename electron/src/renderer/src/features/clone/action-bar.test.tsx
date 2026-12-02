@@ -81,6 +81,7 @@ vi.mock('@/lib/audio/playback', () => ({
 }));
 
 vi.mock('@/hooks/use-generate', () => ({
+  TAKE_COUNTS: [1, 3, 5],
   useGenerationElapsed: () => runtime.elapsedSeconds,
   useGenerateClone: () => ({
     generate,
@@ -157,6 +158,16 @@ describe('ActionBar', () => {
     fireEvent.click(button);
     expect(generate).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: 'Stop playback' })).not.toBeInTheDocument();
+  });
+  it('lets Clone select multiple takes and submits the selected count', () => {
+    const select = vi.fn();
+    const view = render(<ActionBar takeCount={1} onTakeCountChange={select} />);
+    expect(screen.getByRole('button', { name: '1' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: '3' }));
+    expect(select).toHaveBeenCalledWith(3);
+    view.rerender(<ActionBar takeCount={5} onTakeCountChange={select} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Generate 5 takes' }));
+    expect(generate).toHaveBeenCalledWith(5);
   });
   it('keeps everyday controls clear and advanced tuning collapsed', () => {
     const { container } = render(<ProductionSettings />);
@@ -252,6 +263,7 @@ vi.mock('@/hooks/use-engines', () => ({ useEngines: () => ({ activeTts: null }) 
 
 vi.mock('@/hooks/use-tts-readiness', () => ({
   useTtsReadiness: () => (readiness.blocker === 'engine' ? 'engine' : null),
+  useTtsReadinessInfo: () => ({ blocker: readiness.blocker, omniVoiceStatus: null }),
 }));
 vi.mock('@/hooks/use-model-install', () => ({
   useModelInstall: () => ({ view: null, busy: false, start: vi.fn() }),
@@ -274,7 +286,7 @@ describe('ActionBar while text-to-speech is not ready', () => {
   it('drives the setup the page passes in, so a download outlives the notice', () => {
     readiness.blocker = 'engine';
     runtime.isGenerating = false;
-    const setup = { blocked: true, busy: false, install: null, fix: vi.fn() };
+    const setup = { blocked: true, omnivoice: false, omniVoiceStatus: null, downloadPercent: null, busy: false, install: null, fix: vi.fn() };
     render(<ActionBar setup={setup} />);
     screen.getByRole('button', { name: 'Set up' }).click();
     expect(setup.fix).toHaveBeenCalled();

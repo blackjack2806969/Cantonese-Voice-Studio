@@ -1,4 +1,10 @@
 {
+  "cloneTakes": {
+    "countLabel": "Số bản thu",
+    "generate": "Tạo {{count}} bản thu",
+    "progress": "Đang tạo bản thu {{index}} trên {{count}}",
+    "take": "Bản thu {{index}} trên {{count}}"
+  },
   "cloneEmotion": {
     "title": "Cảm xúc",
     "off": "Tắt",
@@ -578,6 +584,7 @@
     "duration": "Thời lượng",
     "auto": "Tự động",
     "optional": "(Tùy chọn)",
+    "toggle_saved_voices": "Hiện hoặc ẩn giọng nói đã lưu",
     "toggle_sidebar": "Chuyển đổi thanh bên",
     "delete_profile": "Xóa hồ sơ",
     "personality_narrator": "Người kể chuyện",
@@ -693,6 +700,7 @@
     "output_empty": "Âm thanh được tạo của bạn sẽ xuất hiện ở đây.",
     "output_meta": "{{duration}} · được hiển thị ở dạng {{gen}}",
     "download": "Lưu dưới dạng…",
+    "drag_wav": "Kéo tệp WAV",
     "download_format": "Định dạng tệp",
     "download_wav": "WAV (không nén mất dữ liệu)",
     "download_mp3": "MP3 (tệp nhỏ hơn)",
@@ -2919,6 +2927,15 @@
     "pockettts_accepted_toast": "Đã chấp nhận điều kiện PocketTTS."
   },
   "engines": {
+    "omnivoice_runtime_unavailable": "Môi trường chạy OmniVoice không khả dụng. Hãy cài lại Cantonese Voice Studio từ tệp DMG.",
+    "omnivoice_ready": "OmniVoice đã được cài đặt và sẵn sàng tạo giọng nói ngoại tuyến.",
+    "omnivoice_install": "Download OmniVoice",
+    "omnivoice_required": "OmniVoice weights are required for local speech",
+    "omnivoice_setup_body": "Connect to download about 2.4 GB of OmniVoice weights. Text and recordings stay on this Mac.",
+    "omnivoice_setup_failed": "OmniVoice download failed. Check access to Hugging Face and free disk space, then retry Download OmniVoice.",
+    "omnivoice_preparing": "Preparing OmniVoice download…",
+    "omnivoice_downloading": "Downloading OmniVoice ({{percent}}%)",
+    "omnivoice_license": "OmniVoice weights are for non-commercial use. Its audio tokenizer has separate terms.",
     "selectCpuFallback": "{{engine}}: đang chạy trên CPU — {{reason}}",
     "selectWithCaveat": "Đã chuyển sang {{engine}} — {{reason}}",
     "acceptLicense": "Chấp nhận giấy phép",
@@ -4314,6 +4331,14 @@
     "credentials": "Thêm token",
     "logs": "Mở nhật ký"
   },
+  "sharedModelLibrary": {
+    "title": "Thư viện mô hình dùng chung",
+    "automatic": "Tự động phát hiện thư viện",
+    "choose": "Chọn thư mục…",
+    "reset": "Dùng chế độ tự động phát hiện",
+    "readOnly": "Mô hình dùng chung, chỉ đọc",
+    "failed": "Không thể đổi thư mục thư viện mô hình."
+  },
   "modelInstall": {
     "queued": "Đang chờ bắt đầu…",
     "downloading": "Đang tải xuống…",
@@ -4475,5 +4500,28 @@
     "stop_dictation": "Dừng đọc chính tả",
     "settings": "Cài đặt",
     "quit": "Thoát"
+  },
+  "tone": {
+    "saved_voices": "Saved Voices",
+    "editor": "Cantonese Pitch Editor",
+    "history": "History",
+    "edit_pitch": "Edit Pitch",
+    "title": "Cantonese lexical tones",
+    "help": "Import a take from Clone or a recording (WAV, MP3, M4A; up to 120 seconds / 25 MB). Drag to select a syllable; zoom to refine it. Tone presets use the speaker’s relative pitch range. Add three points and drag vertically, or enter Hz. Praat PSOLA preserves the speech envelope; unvoiced regions stay unchanged. No musical-note quantization. Originals and edit recipes stay on this computer.",
+    "restore": "Reopen last edit",
+    "zoom": "Zoom",
+    "graph": "Speech waveform and F0 in Hz. Select a region by dragging, or enter start and end below.",
+    "start": "Start (seconds)",
+    "end": "End (seconds)",
+    "shift": "Shift (semitones)",
+    "presets": "Cantonese relative tone presets",
+    "points": "Add pitch points",
+    "point": "Pitch point",
+    "apply": "Apply pitch edit",
+    "undo": "Undo",
+    "before": "Before (original)",
+    "after": "After (edited)",
+    "export": "Export WAV",
+    "import": "Import recording"
   }
 }

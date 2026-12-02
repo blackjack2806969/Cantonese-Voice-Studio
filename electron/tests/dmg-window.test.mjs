@@ -22,8 +22,7 @@ function pngSize(path) {
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 }
 
-function svgSize() {
-  const svg = readFileSync(resolve(root, 'build/dmg/background.svg'), 'utf8');
+function svgSize(svg = readFileSync(resolve(root, 'build/dmg/background.svg'), 'utf8')) {
   const tag = svg.match(/<svg\b[^>]*>/)[0];
   return {
     width: Number(tag.match(/\swidth="(\d+)"/)[1]),
@@ -70,4 +69,38 @@ test('the volume title has no architecture and the file name is unchanged', () =
   assert.equal(dmg.artifactName, undefined, 'DMGs keep VoiceStudio-<version>-mac-<arch>.dmg');
   assert.equal(config.mac.artifactName, undefined);
   assert.match(config.artifactName, /-\$\{version\}-\$\{os\}-\$\{arch\}\.\$\{ext\}$/);
+});
+
+test('the Cantonese background and Finder settings share the same layout', async () => {
+  const original = process.env.VOICESTUDIO_CANTONESE_BUILD;
+  process.env.VOICESTUDIO_CANTONESE_BUILD = '1';
+  let cantoneseDmg;
+  try {
+    ({ default: { dmg: cantoneseDmg } } = await import('../electron-builder.config.mjs?cantonese-dmg'));
+  } finally {
+    if (original === undefined) delete process.env.VOICESTUDIO_CANTONESE_BUILD;
+    else process.env.VOICESTUDIO_CANTONESE_BUILD = original;
+  }
+  const svg = readFileSync(resolve(root, 'build/dmg/background-cantonese.svg'), 'utf8');
+  const size = svgSize(svg);
+  assert.deepEqual(cantoneseDmg.window, size);
+  assert.deepEqual(pngSize(cantoneseDmg.background), size);
+  assert.deepEqual(pngSize('build/dmg-background-cantonese@2x.png'), {
+    width: size.width * 2, height: size.height * 2,
+  });
+  const [app, applications] = cantoneseDmg.contents;
+  assert.equal(app.type, 'file');
+  assert.equal(applications.path, '/Applications');
+  assert.equal(app.y, applications.y);
+  assert.equal(app.x + applications.x, size.width);
+  assert.match(svg, new RegExp(`id="install-arrow" d="M327 ${app.y}H433`));
+  for (const [slot, icon] of [['app-slot', app], ['applications-slot', applications]]) {
+    const rect = svg.match(new RegExp(`<rect id="${slot}" x="([\\d.]+)" y="([\\d.]+)" width="(\\d+)"`));
+    assert.ok(rect, slot);
+    assert.equal(Number(rect[1]) + Number(rect[3]) / 2, icon.x);
+    assert.ok(Number(rect[2]) < icon.y - cantoneseDmg.iconSize / 2);
+    assert.ok(Number(rect[3]) >= 200, 'the icon slot leaves space on either side of the full filename');
+  }
+  assert.match(svg, /github\.com\/blackjack2806969\/Cantonese-Voice-Studio/);
+  assert.match(svg, /Based on VoiceStudio by debpalash/);
 });

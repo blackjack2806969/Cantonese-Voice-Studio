@@ -253,3 +253,31 @@ def test_completed_reconcile_handles_from_closed_loop_do_not_break_shutdown():
     ))
     asyncio.run(main._wait_for_profile_reconcile_thread(app))
     asyncio.run(main._await_profile_reconcile(app))
+
+
+def test_cancelled_startup_leaves_database_migration_joinable(monkeypatch):
+    from core import db
+
+    entered = threading.Event()
+    release = threading.Event()
+
+    def migrate():
+        entered.set()
+        assert release.wait(5)
+
+    monkeypatch.setattr(db, "init_db", migrate)
+
+    async def scenario():
+        app = SimpleNamespace(state=SimpleNamespace())
+        startup = asyncio.create_task(main._phase_b(app))
+        try:
+            assert await asyncio.to_thread(entered.wait, 2)
+            startup.cancel()
+            await asyncio.gather(startup, return_exceptions=True)
+            assert not app.state.startup_migration.done()
+        finally:
+            release.set()
+            await asyncio.gather(startup, return_exceptions=True)
+        await app.state.startup_migration
+
+    asyncio.run(scenario())

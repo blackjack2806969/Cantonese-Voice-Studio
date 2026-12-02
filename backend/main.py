@@ -10,6 +10,9 @@ _backend_dir = os.path.dirname(os.path.abspath(__file__))
 if _backend_dir not in sys.path:
     sys.path.insert(0, _backend_dir)
 
+from core.offline import install as _install_offline
+_install_offline()
+
 from core.crash_diagnostics import enable_fault_handler, install_exit_forensics  # noqa: E402
 from core.app_config import PRODUCT_NAME  # noqa: E402
 # Arm native-crash tracebacks before model or GPU libraries can be imported.
@@ -1101,7 +1104,10 @@ async def _phase_b(app: FastAPI) -> None:
     from core.db import init_db
 
     _startup_progress.begin_step("db_migrate")
-    init_db()
+    # The data-directory lease must outlive the migration even if startup is cancelled.
+    migration = asyncio.create_task(asyncio.to_thread(init_db))
+    app.state.startup_migration = migration
+    await asyncio.shield(migration)
     # Network sharing is loopback-only by default; seed the (disabled) state
     # so the middleware and /system/network/state always have something to read.
     app.state.network_share = network_share.get_state()
@@ -1137,7 +1143,7 @@ async def _phase_b(app: FastAPI) -> None:
     # only; we never auto-run `xattr -cr`.
     try:
         from core import event_bus, gatekeeper_detect
-        status = gatekeeper_detect.quarantine_status()
+        status = await asyncio.to_thread(gatekeeper_detect.quarantine_status)
         if status.get("quarantined"):
             logger.warning(
                 "Gatekeeper quarantine detected on app bundle %s — "
@@ -1512,6 +1518,9 @@ async def _application_lifespan(app: FastAPI):
     # before Phase A began pays nothing.
     if _phase_a_started.is_set() and not _phase_a_finished.is_set():
         await asyncio.to_thread(_phase_a_finished.wait, 20.0)
+    migration = getattr(app.state, "startup_migration", None)
+    if migration is not None and not migration.done():
+        await asyncio.gather(migration, return_exceptions=True)
     await _wait_for_profile_reconcile_thread(app)
     await _wait_for_analytics_thread(app)
     try:

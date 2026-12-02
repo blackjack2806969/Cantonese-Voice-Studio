@@ -1,4 +1,10 @@
 {
+  "cloneTakes": {
+    "countLabel": "테이크 수",
+    "generate": "테이크 {{count}}개 생성",
+    "progress": "테이크 {{index}} / {{count}} 생성 중",
+    "take": "테이크 {{index}} / {{count}}"
+  },
   "cloneEmotion": {
     "title": "감정",
     "off": "끄기",
@@ -576,6 +582,7 @@
     "duration": "길이",
     "auto": "자동",
     "optional": "(선택사항)",
+    "toggle_saved_voices": "저장된 음성 표시 전환",
     "toggle_sidebar": "사이드바 전환",
     "delete_profile": "프로필 삭제",
     "personality_narrator": "내레이터",
@@ -683,6 +690,7 @@
     "output_empty": "생성된 오디오가 여기에 표시됩니다.",
     "output_meta": "{{duration}} · {{gen}}에서 렌더링됨",
     "download": "다른 이름으로 저장…",
+    "drag_wav": "WAV 파일 드래그",
     "download_format": "저장 형식",
     "download_wav": "WAV (무손실)",
     "download_mp3": "MP3 (더 작은 파일)",
@@ -2919,6 +2927,15 @@
     "title": "Supertonic-3 — 라이선스 동의"
   },
   "engines": {
+    "omnivoice_runtime_unavailable": "OmniVoice 실행 환경을 사용할 수 없습니다. DMG에서 Cantonese Voice Studio를 다시 설치하세요.",
+    "omnivoice_ready": "OmniVoice가 설치되어 오프라인으로 음성을 생성할 수 있습니다.",
+    "omnivoice_install": "Download OmniVoice",
+    "omnivoice_required": "OmniVoice weights are required for local speech",
+    "omnivoice_setup_body": "Connect to download about 2.4 GB of OmniVoice weights. Text and recordings stay on this Mac.",
+    "omnivoice_setup_failed": "OmniVoice download failed. Check access to Hugging Face and free disk space, then retry Download OmniVoice.",
+    "omnivoice_preparing": "Preparing OmniVoice download…",
+    "omnivoice_downloading": "Downloading OmniVoice ({{percent}}%)",
+    "omnivoice_license": "OmniVoice weights are for non-commercial use. Its audio tokenizer has separate terms.",
     "selectCpuFallback": "{{engine}}: CPU에서 실행 중 — {{reason}}",
     "selectWithCaveat": "{{engine}}(으)로 전환했습니다 — {{reason}}",
     "acceptLicense": "라이선스 수락",
@@ -4314,6 +4331,14 @@
     "logs": "로그 열기",
     "media": "오디오 도구 열기"
   },
+  "sharedModelLibrary": {
+    "title": "공유 모델 라이브러리",
+    "automatic": "라이브러리 자동 검색",
+    "choose": "폴더 선택…",
+    "reset": "자동 검색 사용",
+    "readOnly": "공유 모델, 읽기 전용",
+    "failed": "모델 라이브러리 폴더를 변경할 수 없습니다."
+  },
   "modelInstall": {
     "queued": "시작 대기 중…",
     "downloading": "다운로드 중…",
@@ -4475,5 +4500,28 @@
     "stop_dictation": "받아쓰기 중지",
     "settings": "설정",
     "quit": "종료"
+  },
+  "tone": {
+    "saved_voices": "Saved Voices",
+    "editor": "Cantonese Pitch Editor",
+    "history": "History",
+    "edit_pitch": "Edit Pitch",
+    "title": "Cantonese lexical tones",
+    "help": "Import a take from Clone or a recording (WAV, MP3, M4A; up to 120 seconds / 25 MB). Drag to select a syllable; zoom to refine it. Tone presets use the speaker’s relative pitch range. Add three points and drag vertically, or enter Hz. Praat PSOLA preserves the speech envelope; unvoiced regions stay unchanged. No musical-note quantization. Originals and edit recipes stay on this computer.",
+    "restore": "Reopen last edit",
+    "zoom": "Zoom",
+    "graph": "Speech waveform and F0 in Hz. Select a region by dragging, or enter start and end below.",
+    "start": "Start (seconds)",
+    "end": "End (seconds)",
+    "shift": "Shift (semitones)",
+    "presets": "Cantonese relative tone presets",
+    "points": "Add pitch points",
+    "point": "Pitch point",
+    "apply": "Apply pitch edit",
+    "undo": "Undo",
+    "before": "Before (original)",
+    "after": "After (edited)",
+    "export": "Export WAV",
+    "import": "Import recording"
   }
 }

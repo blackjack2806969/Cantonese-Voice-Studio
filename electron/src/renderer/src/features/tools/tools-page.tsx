@@ -1,3 +1,4 @@
+import { LexicalPitch } from './lexical-pitch';
 import { AudioLinesIcon, AudioWaveformIcon, GitCompareArrowsIcon, WrenchIcon } from 'lucide-react';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { ConvertVoice } from './convert-voice';
@@ -5,7 +6,7 @@ import { SoundEffects } from './sound-effects';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { CompareVoices } from './compare-voices';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { getRouteApi, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { SparklesIcon, TargetIcon, ActivityIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,7 @@ import { DisabledReason, firstReason } from '@/components/disabled-reason';
 import { apiJson, describeError } from '@/lib/api/client';
 import { LanguagePicker } from '@/features/clone/language-picker';
 import { LANG_CODES } from '@shared/utils/languages';
+import { isCantoneseStudio } from '@/lib/cantonese-studio';
 const options = LANG_CODES.map((item) => item.label);
 const tools = [
   {
@@ -41,7 +43,31 @@ const tools = [
 ] as const;
 type Tool = (typeof tools)[number];
 export function ToolsPage() {
+  return isCantoneseStudio() ? <PitchEditorPage /> : <FullToolsPage />;
+}
+
+function PitchEditorPage() {
   const { t } = useTranslation();
+  const route = getRouteApi('/tools');
+  const { pitch } = route.useSearch();
+  const navigate = route.useNavigate();
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <WorkspaceHeader><h1>{t('tone.editor')}</h1></WorkspaceHeader>
+      <section className="min-h-0 flex-1 overflow-y-auto p-6">
+        <LexicalPitch
+          sessionId={pitch}
+          showTitle={false}
+          onManualOpen={pitch ? () => void navigate({ search: {}, replace: true }) : undefined}
+        />
+      </section>
+    </div>
+  );
+}
+
+function FullToolsPage() {
+  const { t } = useTranslation();
+  const [toneEditing, setToneEditing] = useState(true);
   const [comparing, setComparing] = useState(false);
   const [converting, setConverting] = useState(false);
   const [effects, setEffects] = useState(false);
@@ -58,13 +84,15 @@ export function ToolsPage() {
           variant="navigation"
           className="space-y-1"
         >
+          <Button className="w-full justify-start" variant={toneEditing ? 'secondary' : 'ghost'} aria-pressed={toneEditing} onClick={() => setToneEditing(true)}>{t('tone.title')}</Button>
           {tools.map((tool) => (
             <Button
               key={tool.id}
               className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-              variant={!effects && !converting && !comparing && selected.id === tool.id ? 'secondary' : 'ghost'}
-              aria-pressed={!effects && !converting && !comparing && selected.id === tool.id}
+              variant={!toneEditing && !effects && !converting && !comparing && selected.id === tool.id ? 'secondary' : 'ghost'}
+              aria-pressed={!toneEditing && !effects && !converting && !comparing && selected.id === tool.id}
               onClick={() => {
+                setToneEditing(false);
                 setEffects(false);
                 setConverting(false);
                 setComparing(false);
@@ -77,9 +105,10 @@ export function ToolsPage() {
           ))}
           <Button
             className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={!effects && !converting && comparing ? 'secondary' : 'ghost'}
-            aria-pressed={!effects && !converting && comparing}
+            variant={!toneEditing && !effects && !converting && comparing ? 'secondary' : 'ghost'}
+            aria-pressed={!toneEditing && !effects && !converting && comparing}
             onClick={() => {
+                setToneEditing(false);
               setEffects(false);
               setConverting(false);
               setComparing(true);
@@ -90,9 +119,10 @@ export function ToolsPage() {
           </Button>
           <Button
             className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={!effects && converting ? 'secondary' : 'ghost'}
-            aria-pressed={!effects && converting}
+            variant={!toneEditing && !effects && converting ? 'secondary' : 'ghost'}
+            aria-pressed={!toneEditing && !effects && converting}
             onClick={() => {
+                setToneEditing(false);
               setEffects(false);
               setConverting(true);
             }}
@@ -102,16 +132,18 @@ export function ToolsPage() {
           </Button>
           <Button
             className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={effects ? 'secondary' : 'ghost'}
-            aria-pressed={effects}
-            onClick={() => setEffects(true)}
+            variant={!toneEditing && effects ? 'secondary' : 'ghost'}
+            aria-pressed={!toneEditing && effects}
+            onClick={() => { setToneEditing(false); setEffects(true); }}
           >
             <AudioLinesIcon />
             {t('sfx.title')}
           </Button>
         </SecondarySidebar>
         <section className="min-w-0 flex-1 overflow-y-auto px-6 py-8">
-          {effects ? (
+          {toneEditing ? (
+            <LexicalPitch />
+          ) : effects ? (
             <SoundEffects />
           ) : converting ? (
             <ConvertVoice />

@@ -1,4 +1,10 @@
 {
+  "cloneTakes": {
+    "countLabel": "Kayıt sayısı",
+    "generate": "{{count}} kayıt oluştur",
+    "progress": "Kayıt oluşturuluyor: {{index}} / {{count}}",
+    "take": "Kayıt {{index}} / {{count}}"
+  },
   "cloneEmotion": {
     "title": "Duygu",
     "off": "Kapalı",
@@ -578,6 +584,7 @@
     "duration": "Süre",
     "auto": "Otomatik",
     "optional": "(İsteğe bağlı)",
+    "toggle_saved_voices": "Kaydedilen sesleri göster veya gizle",
     "toggle_sidebar": "Kenar Çubuğunu Değiştir",
     "delete_profile": "Profili sil",
     "personality_narrator": "Anlatıcı",
@@ -693,6 +700,7 @@
     "output_empty": "Oluşturduğunuz ses burada görünecek.",
     "output_meta": "{{duration}}'ler · {{gen}}'lerde işlendi",
     "download": "Farklı kaydet…",
+    "drag_wav": "WAV dosyasını sürükle",
     "download_format": "Dosya biçimi",
     "download_wav": "WAV (kayıpsız)",
     "download_mp3": "MP3 (daha küçük dosya)",
@@ -2919,6 +2927,15 @@
     "pockettts_accepted_toast": "PocketTTS koşulları kabul edildi."
   },
   "engines": {
+    "omnivoice_runtime_unavailable": "OmniVoice çalışma ortamı kullanılamıyor. Cantonese Voice Studio’yu DMG dosyasından yeniden yükleyin.",
+    "omnivoice_ready": "OmniVoice yüklü ve çevrimdışı konuşma üretmeye hazır.",
+    "omnivoice_install": "Download OmniVoice",
+    "omnivoice_required": "OmniVoice weights are required for local speech",
+    "omnivoice_setup_body": "Connect to download about 2.4 GB of OmniVoice weights. Text and recordings stay on this Mac.",
+    "omnivoice_setup_failed": "OmniVoice download failed. Check access to Hugging Face and free disk space, then retry Download OmniVoice.",
+    "omnivoice_preparing": "Preparing OmniVoice download…",
+    "omnivoice_downloading": "Downloading OmniVoice ({{percent}}%)",
+    "omnivoice_license": "OmniVoice weights are for non-commercial use. Its audio tokenizer has separate terms.",
     "selectCpuFallback": "{{engine}}: CPU üzerinde çalışıyor — {{reason}}",
     "selectWithCaveat": "{{engine}} motoruna geçildi — {{reason}}",
     "acceptLicense": "Lisansı kabul et",
@@ -4314,6 +4331,14 @@
     "credentials": "Belirteç ekle",
     "logs": "Günlükleri aç"
   },
+  "sharedModelLibrary": {
+    "title": "Paylaşılan model kitaplığı",
+    "automatic": "Kitaplığı otomatik algıla",
+    "choose": "Klasör seç…",
+    "reset": "Otomatik algılamayı kullan",
+    "readOnly": "Paylaşılan model, salt okunur",
+    "failed": "Model kitaplığı klasörü değiştirilemedi."
+  },
   "modelInstall": {
     "queued": "Başlamayı bekliyor…",
     "downloading": "İndiriliyor…",
@@ -4475,5 +4500,28 @@
     "stop_dictation": "Dikteyi durdur",
     "settings": "Ayarlar",
     "quit": "Çık"
+  },
+  "tone": {
+    "saved_voices": "Saved Voices",
+    "editor": "Cantonese Pitch Editor",
+    "history": "History",
+    "edit_pitch": "Edit Pitch",
+    "title": "Cantonese lexical tones",
+    "help": "Import a take from Clone or a recording (WAV, MP3, M4A; up to 120 seconds / 25 MB). Drag to select a syllable; zoom to refine it. Tone presets use the speaker’s relative pitch range. Add three points and drag vertically, or enter Hz. Praat PSOLA preserves the speech envelope; unvoiced regions stay unchanged. No musical-note quantization. Originals and edit recipes stay on this computer.",
+    "restore": "Reopen last edit",
+    "zoom": "Zoom",
+    "graph": "Speech waveform and F0 in Hz. Select a region by dragging, or enter start and end below.",
+    "start": "Start (seconds)",
+    "end": "End (seconds)",
+    "shift": "Shift (semitones)",
+    "presets": "Cantonese relative tone presets",
+    "points": "Add pitch points",
+    "point": "Pitch point",
+    "apply": "Apply pitch edit",
+    "undo": "Undo",
+    "before": "Before (original)",
+    "after": "After (edited)",
+    "export": "Export WAV",
+    "import": "Import recording"
   }
 }

@@ -1,3 +1,5 @@
+import { localRuntimeUrl } from './cantonese-offline';
+import { registerCantoneseInstaller } from './cantonese-installer';
 import { logStartup } from './startup-log';
 import {
   decideTerminalStop,
@@ -43,8 +45,8 @@ import {
 } from './main-error-journal';
 import { activateLiveWindow, isLiveWindow, sendToLiveWindow } from './window-safety';
 import { startAccount } from './account';
-import { installAppIdentity, installMacApplicationMenu } from './app-identity';
-import { APP_ID, PRODUCT_NAME } from '../../../config/app-config.mjs';
+import { DESKTOP_APP_NAME, installAppIdentity, installMacApplicationMenu } from './app-identity';
+import { APP_ID } from '../../../config/app-config.mjs';
 import { restoreSecurityScopedDirectories } from './security-scoped-files';
 import { homedir } from 'node:os';
 import {
@@ -73,7 +75,7 @@ process.stdout?.on('error', () => {});
 process.stderr?.on('error', () => {});
 
 const here = dirname(fileURLToPath(import.meta.url));
-const PRELOAD_PATH = join(here, '../preload/index.mjs');
+const PRELOAD_PATH = join(here, '../preload/index.cjs');
 const RENDERER_DIR = join(here, '../renderer');
 
 // Neutral startup surface; transparent caption controls follow the CSS title bar.
@@ -82,6 +84,13 @@ const OVERLAY = { color: '#00000000', symbolColor: '#737373', height: 52 };
 
 logStartup('main module loaded');
 installAppIdentity(app);
+app.commandLine.appendSwitch('no-proxy-server');
+app.commandLine.appendSwitch(
+  'host-resolver-rules',
+  'MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1, EXCLUDE [::1]',
+);
+app.commandLine.appendSwitch('force-webrtc-ip-handling-policy', 'disable_non_proxied_udp');
+app.setPath('userData', join(app.getPath('appData'), 'Cantonese Voice Studio'));
 registerAppScheme();
 
 const mainErrors = new MainErrorJournal(
@@ -308,6 +317,7 @@ function createWindow(): BrowserWindow {
       ? process.env.ELECTRON_RENDERER_URL
       : `${APP_ORIGIN}/index.html`;
   const win = new BrowserWindow({
+    title: DESKTOP_APP_NAME,
     icon: brandIconPath(process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     width: 1280,
     height: 820,
@@ -322,8 +332,7 @@ function createWindow(): BrowserWindow {
     webPreferences: {
       preload: PRELOAD_PATH,
       contextIsolation: true,
-      // ESM preload scripts (electron-vite emits .mjs) require an unsandboxed renderer.
-      sandbox: false,
+      sandbox: true,
       nodeIntegration: false,
     },
   });
@@ -476,6 +485,7 @@ function isOwnUrl(url: string): boolean {
 }
 
 async function openOutside(url: string): Promise<void> {
+  if (process.env.VOICESTUDIO_CANTONESE_OFFLINE === '1') return;
   try {
     const parsed = new URL(url);
     if (
@@ -555,8 +565,12 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
   initialized = app
     .whenReady()
     .then(async () => {
+      session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
+        callback({ cancel: !localRuntimeUrl(details.url) });
+      });
       electronApp.setAppUserModelId(APP_ID);
-      if (app.isPackaged) {
+      const configureTerminal = () => {
+        if (!app.isPackaged) return;
         try {
           setUpTerminalCommand(
             terminalCommandOptions(),
@@ -570,6 +584,8 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
           );
         }
       }
+      const deferTerminal = !headlessOwner && process.env.VOICESTUDIO_CANTONESE_BUNDLED === '1';
+      if (!deferTerminal) configureTerminal();
       if (headlessOwner && process.platform === 'darwin') app.dock?.hide();
       if (process.platform === 'darwin') installMacApplicationMenu(app, Menu, __APP_VERSION__);
       installRendererPermissions(session.defaultSession, process.env.ELECTRON_RENDERER_URL);
@@ -578,6 +594,9 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
 
       applySavedTorchVariant();
       const backend = new BackendSupervisor();
+      if (process.env.VOICESTUDIO_CANTONESE_BUNDLED === '1') {
+        registerCantoneseInstaller(backend, () => mainWindow);
+      }
       supervisor = backend;
       console.log(`[supervisor] backend root: ${backendRoot()} (packaged=${app.isPackaged})`);
       backend.subscribe((s) => {
@@ -603,7 +622,7 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
         (work) => runDiagnosticOperation(reports, work),
       );
       // Before backend.start(): the backend inherits the token-bridge env.
-      closeAccount = await startAccount({
+      closeAccount = process.env.VOICESTUDIO_CANTONESE_OFFLINE === '1' ? () => {} : await startAccount({
         getMainWindow: () => mainWindow,
         isRemoteBackend: () => backend.connection.remote,
         notifyBackend: async (path) => {
@@ -626,12 +645,12 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
         );
         closeDevProxy = proxy.close;
       }
-      const repairAgentsReady = registerRepairAgents(
+      const repairAgentsReady = (process.env.VOICESTUDIO_CANTONESE_OFFLINE === '1' ? Promise.resolve(() => {}) : registerRepairAgents(
         backend,
         backendRoot(),
         () => mainWindow,
         () => mainErrors.recent(),
-      ).then((close) => {
+      )).then((close) => {
         if (quitting || quitPreparation) close();
         else closeRepairAgents = close;
       });
@@ -672,18 +691,28 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
         stopUpdateChecks();
         closeUpdateIpc();
       };
-      if (!headlessOwner) mainWindow = createWindow();
+      if (!headlessOwner) {
+        mainWindow = createWindow();
+        if (deferTerminal) {
+          mainWindow.once('ready-to-show', () => {
+            console.info(`[startup] First window ready to show at ${process.uptime().toFixed(2)}s`);
+            setImmediate(configureTerminal);
+          });
+        }
+      }
       if (launchIntent.checkUpdates) handleLaunch(launchIntent);
-      closeWatch = installWatchFolders(
-        () => mainWindow,
-        () => backend.baseUrl,
-        () => backend.requestHeaders(),
-      );
       const icon = nativeImage.createFromPath(brandIconPath('icon-macos.png'));
       if (process.platform === 'darwin') app.dock?.setIcon(icon);
       tray = new Tray(createTrayIcon(brandIconPath('32x32.png')));
-      tray.setToolTip(PRODUCT_NAME);
-      closeCapture = installNativeCapture(PRELOAD_PATH, tray, () => mainWindow);
+      tray.setToolTip(DESKTOP_APP_NAME);
+      if (process.env.VOICESTUDIO_CANTONESE_BUNDLED !== '1') {
+        closeWatch = installWatchFolders(
+          () => mainWindow,
+          () => backend.baseUrl,
+          () => backend.requestHeaders(),
+        );
+        closeCapture = installNativeCapture(PRELOAD_PATH, tray, () => mainWindow);
+      }
       tray.on('click', () => showWindow());
       if (headlessOwner) {
         idleShutdown = new IdleShutdown({
@@ -716,7 +745,7 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
       if (!headlessOwner) {
         try {
           dialog.showErrorBox(
-            `${PRODUCT_NAME} could not start`,
+            `${DESKTOP_APP_NAME} could not start`,
             (() => {
               const detail = error instanceof Error ? error.message : String(error);
               return savedTo

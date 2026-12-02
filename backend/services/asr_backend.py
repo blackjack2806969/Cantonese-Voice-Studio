@@ -3838,6 +3838,8 @@ def _installed_reference_fallbacks(
     selected: list[ASRBackend],
 ) -> list[ASRBackend]:
     """Return the strongest compatible local fallbacks without changing prefs."""
+    if os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1":
+        return []
     fallbacks: list[ASRBackend] = []
     selected_repos = {
         _fw_repo(str(getattr(item, "_model_name", "")))
@@ -4034,7 +4036,9 @@ def _try_reference_candidates(
     for backend in candidates:
         try:
             ensure_backend_licence(backend)
-            result = backend.transcribe(audio_path, word_timestamps=False) or {}
+            language = getattr(backend, "_reference_language", None)
+            options = {"language": language} if language else {}
+            result = backend.transcribe(audio_path, word_timestamps=False, **options) or {}
             candidate_text = result.get("text") or " ".join(
                 (seg.get("text") or "").strip()
                 for seg in result.get("segments", [])
@@ -4058,6 +4062,24 @@ def _try_reference_candidates(
 
 def _discover_reference_candidates() -> list[ASRBackend]:
     """The installed recognizers a reference transcription may use, in order."""
+    if os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1":
+        from services.cantonese_models import whisper_snapshots
+        from services.model_catalogue import CANTONESE_REFERENCE_ASR_REPO
+
+        engines = {
+            "mlx-whisper": MLXWhisperBackend,
+            "faster-whisper": FasterWhisperBackend,
+            "pytorch-whisper": PyTorchWhisperBackend,
+        }
+        candidates = []
+        for repo, engine, snapshot, _ in whisper_snapshots():
+            backend = engines[engine](model_name=snapshot)
+            setattr(backend, "_reference_ephemeral", True)
+            if repo != CANTONESE_REFERENCE_ASR_REPO:
+                # A short English phrase can otherwise make the whole clip decode as English.
+                setattr(backend, "_reference_language", "yue" if "large-v3" in repo else "zh")
+            candidates.append(backend)
+        return candidates
     # Prefer the selected offline ASR engine. When its selected weights are not
     # installed, reuse the selected dictation engine if that model is already
     # local. Short clone references need plain transcription, which dictation
@@ -4185,6 +4207,10 @@ def reference_asr_installed() -> bool:
     is not on disk, but who has another speech-to-text model installed, must
     not be told that none exists (#2929/#2678). Never downloads, never raises.
     """
+    if os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1":
+        from services.cantonese_models import whisper_snapshots
+
+        return bool(whisper_snapshots())
     try:
         if asr_model_missing_error(
             require_installed=active_backend_id() != "openai-compat-asr",

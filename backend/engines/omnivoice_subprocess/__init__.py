@@ -185,6 +185,16 @@ class OmniVoiceMPSSubprocessBackend(OmniVoiceSubprocessBackend):
     instruct_vocabulary = "tags"
     supports_native_omnivoice_controls = True
 
+    @classmethod
+    def is_available(cls) -> tuple[bool, str]:
+        if os.environ.get("VOICESTUDIO_CANTONESE_BUNDLED") == "1":
+            # The packaged worker and parent use the same immutable Python
+            # installation. Check the import, including native dependencies.
+            from services.tts_backend import OmniVoiceBackend
+
+            return OmniVoiceBackend.is_available()
+        return super().is_available()
+
     def generate(self, text: str, **kw):
         from services.model_manager import make_room_before_generate
 

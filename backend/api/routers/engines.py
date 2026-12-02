@@ -63,6 +63,8 @@ def _family_payload(family: str, module):
     # Older MPS preferences point at a valid but deliberately unlisted alias.
     active = _visible_active_backend(family, configured_id)
     model = None
+    cantonese = family == "tts" and os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1"
+    model_installed = None
     if family == "asr":
         model = asr_backend._offline_asr_repo(active)
     elif family == "llm" and active != "off":
@@ -70,7 +72,12 @@ def _family_payload(family: str, module):
         provider = llm_providers.active_provider()
         model = llm_providers.configured_model(provider) if provider else None
     elif family == "tts":
-        if active in {"omnivoice", "omnivoice-subprocess"}:
+        if cantonese:
+            from services.omnivoice_checkpoint import installed_omnivoice_checkpoint
+
+            model = "k2-fsa/OmniVoice"
+            model_installed = installed_omnivoice_checkpoint() is not None
+        elif active in {"omnivoice", "omnivoice-subprocess"}:
             from services.model_manager import resolve_omnivoice_checkpoint
             model = resolve_omnivoice_checkpoint()
         elif active == "mlx-audio":
@@ -118,6 +125,7 @@ def _family_payload(family: str, module):
     return {
         "active": active,
         "active_model": model,
+        **({"model_installed": model_installed} if cantonese else {}),
         "env_override": bool(os.environ.get(f"OMNIVOICE_{family.upper()}_BACKEND")),
         "backends": backends,
     }
@@ -138,7 +146,7 @@ def _request_install_capability(payload, request):
     result = dict(payload)
     result["backends"] = [dict(entry) for entry in payload["backends"]]
     for entry in result["backends"]:
-        if entry.get("one_click_install") and not allowed:
+        if entry.get("one_click_install") and (not allowed or os.environ.get("VOICESTUDIO_CANTONESE_BUNDLED") == "1"):
             entry["one_click_install"] = False
             entry["local_install_required"] = True
     return result
@@ -589,6 +597,8 @@ def install_sidecar_engine(engine_id: str):
     404 for engines that have no sidecar installer — the response names the
     translation-engine route so a mis-aimed client can self-correct.
     """
+    if os.environ.get("VOICESTUDIO_CANTONESE_BUNDLED") == "1":
+        raise HTTPException(status_code=409, detail="Use Settings → Models to install models in Cantonese Voice Studio.")
     from services import sidecar_install
     try:
         return sidecar_install.start_install(engine_id)

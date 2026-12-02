@@ -1,3 +1,4 @@
+import { DragAudioButton } from '@/components/drag-audio-button';
 import { AudioLinesIcon, XIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -10,8 +11,11 @@ import { formatSeconds } from './format';
 import { AudioQuality } from './audio-quality';
 import { AudioFileDetails } from './audio-file-details';
 import { SectionLabel } from './section-label';
+import { EditPitchButton } from '@/features/tools/edit-pitch-button';
+import { isCantoneseStudio } from '@/lib/cantonese-studio';
+import { cn } from '@/lib/utils';
 
-export function OutputPanel() {
+export function OutputPanel({ compact = false }: { compact?: boolean } = {}) {
   const { t } = useTranslation();
   const { result, objectUrl, text } = useLatestOutput();
   if (!result || !objectUrl) return null;
@@ -22,10 +26,10 @@ export function OutputPanel() {
   return (
     <section
       aria-label={t('clone.output_title')}
-      className="w-full shrink-0 border-t border-border/60 bg-muted/15 px-6 py-2"
+      className={cn('w-full shrink-0 border-border/60 bg-muted/15 py-2', compact ? 'border-b px-3' : 'border-t px-6')}
     >
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between gap-3">
+        <div className={cn('flex justify-between gap-2', compact ? 'flex-col' : 'items-center')}>
           <div className="flex min-w-0 items-center gap-3">
             <SectionLabel>
               <AudioLinesIcon aria-hidden="true" />
@@ -37,7 +41,13 @@ export function OutputPanel() {
               </p>
             )}
           </div>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 flex-wrap items-center gap-1">
+            {isCantoneseStudio() && (
+              result.audioPath
+                ? <EditPitchButton audioPath={result.audioPath} />
+                : <EditPitchButton audio={result.blob} />
+            )}
+            {result.audioPath && <DragAudioButton url={audioUrl(result.audioPath)} suggestedName={result.audioPath} />}
             <SaveAudioButton
               url={result.audioPath ? audioUrl(result.audioPath) : undefined}
               mp3Url={result.audioPath ? audioMp3Url(result.audioPath) : undefined}
@@ -59,7 +69,7 @@ export function OutputPanel() {
         </div>
         {result && objectUrl ? (
           <>
-            <WaveformPlayer key={objectUrl} src={playbackUrl} source="output" height={36} />
+            <WaveformPlayer key={objectUrl} src={playbackUrl} source="output" height={compact ? 24 : 36} compact={compact} />
             {/* One quiet line: length, render time, sample rate; full file facts on hover. */}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
               <span className="tabular-nums">

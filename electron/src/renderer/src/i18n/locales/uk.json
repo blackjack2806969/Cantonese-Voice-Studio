@@ -1,4 +1,10 @@
 {
+  "cloneTakes": {
+    "countLabel": "Кількість дублів",
+    "generate": "Створити дублі ({{count}})",
+    "progress": "Створюється дубль {{index}} з {{count}}",
+    "take": "Дубль {{index}} з {{count}}"
+  },
   "cloneEmotion": {
     "title": "Емоція",
     "off": "Вимк.",
@@ -590,6 +596,7 @@
     "duration": "Тривалість",
     "auto": "Авто",
     "optional": "(необов'язково)",
+    "toggle_saved_voices": "Показати або приховати збережені голоси",
     "toggle_sidebar": "Перемкнути бічну панель",
     "delete_profile": "Видалити профіль",
     "personality_narrator": "Оповідач",
@@ -705,6 +712,7 @@
     "output_empty": "Згенероване аудіо з’явиться тут.",
     "output_meta": "{{duration}}s · представлено в {{gen}}s",
     "download": "Зберегти як…",
+    "drag_wav": "Перетягнути файл WAV",
     "download_format": "Формат файлу",
     "download_wav": "WAV (без втрат)",
     "download_mp3": "MP3 (менший файл)",
@@ -2947,6 +2955,15 @@
     "pockettts_accepted_toast": "Умови PocketTTS прийнято."
   },
   "engines": {
+    "omnivoice_runtime_unavailable": "Середовище виконання OmniVoice недоступне. Перевстановіть Cantonese Voice Studio з файлу DMG.",
+    "omnivoice_ready": "OmniVoice встановлено й готовий до синтезу мовлення без інтернету.",
+    "omnivoice_install": "Download OmniVoice",
+    "omnivoice_required": "OmniVoice weights are required for local speech",
+    "omnivoice_setup_body": "Connect to download about 2.4 GB of OmniVoice weights. Text and recordings stay on this Mac.",
+    "omnivoice_setup_failed": "OmniVoice download failed. Check access to Hugging Face and free disk space, then retry Download OmniVoice.",
+    "omnivoice_preparing": "Preparing OmniVoice download…",
+    "omnivoice_downloading": "Downloading OmniVoice ({{percent}}%)",
+    "omnivoice_license": "OmniVoice weights are for non-commercial use. Its audio tokenizer has separate terms.",
     "selectCpuFallback": "{{engine}}: працює на CPU — {{reason}}",
     "selectWithCaveat": "Перемкнено на {{engine}} — {{reason}}",
     "acceptLicense": "Прийняти ліцензію",
@@ -4344,6 +4361,14 @@
     "credentials": "Додати токен",
     "logs": "Відкрити журнали"
   },
+  "sharedModelLibrary": {
+    "title": "Спільна бібліотека моделей",
+    "automatic": "Знаходити бібліотеку автоматично",
+    "choose": "Вибрати папку…",
+    "reset": "Використовувати автовиявлення",
+    "readOnly": "Спільна модель, лише читання",
+    "failed": "Не вдалося змінити папку бібліотеки моделей."
+  },
   "modelInstall": {
     "queued": "Очікування запуску…",
     "downloading": "Завантаження…",
@@ -4509,5 +4534,28 @@
     "stop_dictation": "Зупинити диктування",
     "settings": "Налаштування",
     "quit": "Вийти"
+  },
+  "tone": {
+    "saved_voices": "Saved Voices",
+    "editor": "Cantonese Pitch Editor",
+    "history": "History",
+    "edit_pitch": "Edit Pitch",
+    "title": "Cantonese lexical tones",
+    "help": "Import a take from Clone or a recording (WAV, MP3, M4A; up to 120 seconds / 25 MB). Drag to select a syllable; zoom to refine it. Tone presets use the speaker’s relative pitch range. Add three points and drag vertically, or enter Hz. Praat PSOLA preserves the speech envelope; unvoiced regions stay unchanged. No musical-note quantization. Originals and edit recipes stay on this computer.",
+    "restore": "Reopen last edit",
+    "zoom": "Zoom",
+    "graph": "Speech waveform and F0 in Hz. Select a region by dragging, or enter start and end below.",
+    "start": "Start (seconds)",
+    "end": "End (seconds)",
+    "shift": "Shift (semitones)",
+    "presets": "Cantonese relative tone presets",
+    "points": "Add pitch points",
+    "point": "Pitch point",
+    "apply": "Apply pitch edit",
+    "undo": "Undo",
+    "before": "Before (original)",
+    "after": "After (edited)",
+    "export": "Export WAV",
+    "import": "Import recording"
   }
 }

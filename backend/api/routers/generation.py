@@ -41,7 +41,7 @@ from services.reference_transcript import (
 from services.binary_preflight import InvalidBinaryError
 from services.model_acceptance import ModelLicenceNotAccepted
 from core import event_bus
-from core.failure import ReferenceTranscriptRequiredError
+from core.failure import REFERENCE_TRANSCRIPT_REQUIRED_MESSAGE, ReferenceTranscriptRequiredError
 from core.render_trace import call as trace_call
 from core.logging_utils import log_safe
 from core.browser_guard import reject_cross_site_get
@@ -2066,6 +2066,14 @@ async def generate_speech(
                 "See GET /engines/tts for the list of valid engine ids."
             ),
         )
+    cantonese_offline = os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1"
+    if cantonese_offline:
+        from services.omnivoice_checkpoint import installed_omnivoice_checkpoint
+
+        if not (await asyncio.to_thread(backend_cls.is_available))[0]:
+            raise HTTPException(503, "OmniVoice runtime unavailable. Reinstall Cantonese Voice Studio from the DMG.")
+        if not await asyncio.to_thread(installed_omnivoice_checkpoint):
+            raise HTTPException(503, "OmniVoice weights are missing or incomplete. Use Download OmniVoice in Clone or Settings.")
     if num_step is None:
         num_step = sampling_defaults.get("num_step", 16)
     if postprocess_output is None:
@@ -2164,7 +2172,7 @@ async def generate_speech(
         _model = await get_model()
     else:
         try:
-            ok, msg = backend_cls.is_available()
+            ok, msg = (True, "ready") if cantonese_offline else backend_cls.is_available()
         except Exception as exc:
             ok, msg = False, f"{type(exc).__name__}: {exc}"
         if not ok:
@@ -2393,6 +2401,18 @@ async def generate_speech(
                 persist_ref_text_profile_id, ref_text, replace=persist_replace_ref_text,
                 ref_audio_file=persist_ref_audio_file,
             )
+
+    if cantonese_offline and ref_audio_path and not ref_text:
+        from services.asr_backend import reference_asr_installed
+
+        # Long references are transcribed over the selected passage below.
+        if not ref_picks_own_passage or not await asyncio.to_thread(reference_asr_installed):
+            if ref_lease is not None:
+                ref_lease.finish_request()
+            raise HTTPException(400, detail={
+                "code": "reference_transcript_required",
+                "message": REFERENCE_TRANSCRIPT_REQUIRED_MESSAGE,
+            })
 
     # #2764: choosing the best 15 s window of a long reference runs the
     # installed recognizer over several windows — minutes on a CPU. Inside the
@@ -2957,8 +2977,6 @@ async def generate_speech(
     except ReferenceTranscriptRequiredError as e:
         # Structured so the app shows its localized remedy by `code` (#4223).
         logger.error("Validation failed: clone reference has no transcript")
-        from core.failure import REFERENCE_TRANSCRIPT_REQUIRED_MESSAGE
-
         raise HTTPException(
             status_code=400,
             detail={

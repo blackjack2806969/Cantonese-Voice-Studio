@@ -1,4 +1,10 @@
 {
+  "cloneTakes": {
+    "countLabel": "عدد التسجيلات",
+    "generate": "إنشاء {{count}} تسجيلات",
+    "progress": "جارٍ إنشاء التسجيل {{index}} من {{count}}",
+    "take": "التسجيل {{index}} من {{count}}"
+  },
   "cloneEmotion": {
     "title": "العاطفة",
     "off": "إيقاف",
@@ -602,6 +608,7 @@
     "duration": "المدة",
     "auto": "تلقائي",
     "optional": "(اختياري)",
+    "toggle_saved_voices": "تبديل عرض الأصوات المحفوظة",
     "toggle_sidebar": "تبديل الشريط الجانبي",
     "delete_profile": "حذف الملف الشخصي",
     "personality_narrator": "الراوي",
@@ -717,6 +724,7 @@
     "output_empty": "سوف يظهر الصوت الذي تم إنشاؤه هنا.",
     "output_meta": "{{duration}}s · تم تقديمه بتنسيق {{gen}}s",
     "download": "حفظ باسم...",
+    "drag_wav": "اسحب ملف WAV",
     "download_format": "صيغة الملف",
     "download_wav": "WAV (بدون فقدان)",
     "download_mp3": "MP3 (ملف أصغر)",
@@ -2975,6 +2983,15 @@
     "pockettts_accepted_toast": "تم قبول شروط PocketTTS."
   },
   "engines": {
+    "omnivoice_runtime_unavailable": "بيئة تشغيل OmniVoice غير متاحة. أعد تثبيت Cantonese Voice Studio من ملف DMG.",
+    "omnivoice_ready": "OmniVoice مثبت وجاهز لتوليد الكلام دون اتصال.",
+    "omnivoice_install": "Download OmniVoice",
+    "omnivoice_required": "OmniVoice weights are required for local speech",
+    "omnivoice_setup_body": "Connect to download about 2.4 GB of OmniVoice weights. Text and recordings stay on this Mac.",
+    "omnivoice_setup_failed": "OmniVoice download failed. Check access to Hugging Face and free disk space, then retry Download OmniVoice.",
+    "omnivoice_preparing": "Preparing OmniVoice download…",
+    "omnivoice_downloading": "Downloading OmniVoice ({{percent}}%)",
+    "omnivoice_license": "OmniVoice weights are for non-commercial use. Its audio tokenizer has separate terms.",
     "selectCpuFallback": "{{engine}}: يعمل على المعالج المركزي — {{reason}}",
     "selectWithCaveat": "تم التبديل إلى {{engine}} — {{reason}}",
     "acceptLicense": "قبول الترخيص",
@@ -4370,6 +4387,14 @@
     "credentials": "إضافة رمز",
     "logs": "فتح السجلات"
   },
+  "sharedModelLibrary": {
+    "title": "مكتبة النماذج المشتركة",
+    "automatic": "اكتشاف المكتبة تلقائيًا",
+    "choose": "اختيار مجلد…",
+    "reset": "استخدام الاكتشاف التلقائي",
+    "readOnly": "نموذج مشترك للقراءة فقط",
+    "failed": "تعذر تغيير مجلد مكتبة النماذج."
+  },
   "modelInstall": {
     "queued": "في انتظار البدء…",
     "downloading": "جارٍ التنزيل…",
@@ -4539,5 +4564,28 @@
     "stop_dictation": "إيقاف الإملاء",
     "settings": "الإعدادات",
     "quit": "إنهاء"
+  },
+  "tone": {
+    "saved_voices": "Saved Voices",
+    "editor": "Cantonese Pitch Editor",
+    "history": "History",
+    "edit_pitch": "Edit Pitch",
+    "title": "Cantonese lexical tones",
+    "help": "Import a take from Clone or a recording (WAV, MP3, M4A; up to 120 seconds / 25 MB). Drag to select a syllable; zoom to refine it. Tone presets use the speaker’s relative pitch range. Add three points and drag vertically, or enter Hz. Praat PSOLA preserves the speech envelope; unvoiced regions stay unchanged. No musical-note quantization. Originals and edit recipes stay on this computer.",
+    "restore": "Reopen last edit",
+    "zoom": "Zoom",
+    "graph": "Speech waveform and F0 in Hz. Select a region by dragging, or enter start and end below.",
+    "start": "Start (seconds)",
+    "end": "End (seconds)",
+    "shift": "Shift (semitones)",
+    "presets": "Cantonese relative tone presets",
+    "points": "Add pitch points",
+    "point": "Pitch point",
+    "apply": "Apply pitch edit",
+    "undo": "Undo",
+    "before": "Before (original)",
+    "after": "After (edited)",
+    "export": "Export WAV",
+    "import": "Import recording"
   }
 }

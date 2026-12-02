@@ -12,18 +12,22 @@ import {
   assertTrustedMainFrame as trustedIpcMainFrame,
   assertTrustedTopLevel as trustedTopLevel,
   trustedOwner,
+  onTrusted,
 } from './trusted-ipc';
 import { replaceFile } from './replace-file';
 import { encodeDownloadFailure, MAX_FAILURE_BODY_CHARS } from '../shared/download-failure';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { lstatSync } from 'node:fs';
+import { mkdir } from 'node:fs/promises';
 import {
   app,
   BrowserWindow,
   dialog,
   ipcMain,
   net,
+  nativeImage,
   shell,
   systemPreferences,
   type IpcMainInvokeEvent,
@@ -127,6 +131,8 @@ export const CHANNELS = {
   maintenanceScanUninstall: 'maintenance:scanUninstall',
   maintenancePurgeUninstall: 'maintenance:purgeUninstall',
   filesSaveAudio: 'files:saveAudio',
+  filesPrepareAudioDrag: 'files:prepareAudioDrag',
+  filesStartAudioDrag: 'files:startAudioDrag',
   filesSaveData: 'files:saveData',
   filesRevealPath: 'files:revealPath',
   filesOpenExternal: 'files:openExternal',
@@ -377,7 +383,7 @@ export function registerIpc(
 ): void {
   const handle: typeof ipcMain.handle = (channel, listener) =>
     ipcMain.handle(channel, (event, ...args) => runOperation(() => listener(event, ...args)));
-  registerSiteBrowser(getMainWindow);
+  if (process.env.VOICESTUDIO_CANTONESE_OFFLINE !== '1') registerSiteBrowser(getMainWindow);
   let maintenanceBusy = false;
   let relocationSelection: {
     authorization: string;
@@ -487,6 +493,7 @@ export function registerIpc(
   handle(CHANNELS.backendInstallPythonRepair, async (event, raw: unknown) => {
     const owner = getMainWindow();
     assertTrustedMainFrame(event, owner);
+    if (process.env.VOICESTUDIO_CANTONESE_OFFLINE === '1') throw new Error('Offline mode disallows dependency installation');
     if (!raw || typeof raw !== 'object') throw new Error('Invalid Python repair confirmation');
     const input = raw as { token?: unknown; pythonPath?: unknown; packages?: unknown };
     if (typeof input.token !== 'string' || typeof input.pythonPath !== 'string' || !Array.isArray(input.packages) || input.packages.some((p) => typeof p !== 'string'))
@@ -816,6 +823,67 @@ export function registerIpc(
     return authorizeModelsDirectoryReadOnly(dataDirectory, picked.filePaths[0], raw);
   });
 
+  async function downloadExport(source: string, method = 'GET', forDrag = false) {
+    const res = await net.fetch(source, {
+      method,
+      headers: supervisor.requestHeaders(),
+      bypassCustomProtocolHandlers: true,
+      ...(forDrag ? { redirect: 'error', signal: AbortSignal.timeout(30_000) } : {}),
+    });
+    if (!res.ok) throw new Error(await downloadFailureMessage(res));
+    return Buffer.from(await res.arrayBuffer());
+  }
+
+  if (process.platform === 'darwin' && process.env.VOICESTUDIO_CANTONESE_BUNDLED === '1') {
+    // This directory is outside the backend's take retention and reset scopes.
+    const directory = join(app.getPath('userData'), 'Drag Exports');
+    const writes = new Map<string, Promise<void>>();
+    const icon = nativeImage.createFromPath(join(process.resourcesPath, 'brand', '32x32.png'));
+    handle(CHANNELS.filesPrepareAudioDrag, async (event, raw: unknown) => {
+      assertTrustedMainFrame(event, getMainWindow());
+      if (supervisor.connection.remote) throw new Error('WAV drag requires the local backend');
+      const req = assertSaveAudioRequest(raw);
+      const source = resolveBackendDownloadUrl(req.url, supervisor.baseUrl);
+      const { pathname, search } = new URL(source);
+      const pitch = /^\/tools\/lexical-pitch\/[0-9a-f-]+\/audio\/(?:source|[0-9a-f-]+)$/;
+      if (search || req.method === 'POST' || !(/^\/audio\/[a-zA-Z0-9_.-]+\.wav$/.test(pathname) || pitch.test(pathname))) {
+        throw new Error('Only generated takes and pitch projects can be dragged');
+      }
+      const wav = await downloadExport(source, 'GET', true);
+      if (wav.length <= 44 || wav.toString('ascii', 0, 4) !== 'RIFF' || wav.toString('ascii', 8, 12) !== 'WAVE') {
+        throw new Error('The export is not a WAV file');
+      }
+      const hash = createHash('sha256').update(wav).digest('hex').slice(0, 32);
+      const stem = portableFilename(req.suggestedName.replace(/\.wav$/i, ''), 'take', 150);
+      const name = `${stem}-${hash}.wav`;
+      const file = join(directory, name);
+      await mkdir(directory, { recursive: true, mode: 0o700 });
+      // Keep previously prepared files in place for applications that link to them.
+      if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) {
+        let write = writes.get(file);
+        if (!write) {
+          write = replaceFile(file, wav).finally(() => writes.delete(file));
+          writes.set(file, write);
+        }
+        await write;
+      }
+      return name;
+    });
+
+    onTrusted(CHANNELS.filesStartAudioDrag, (event, raw: unknown) => {
+      const owner = trustedOwner(event, getMainWindow());
+      if (!owner || typeof raw !== 'string' || raw !== portableFilename(raw) || !/-[0-9a-f]{32}\.wav$/.test(raw)) return;
+      const file = join(directory, raw);
+      try {
+        if (lstatSync(file, { throwIfNoEntry: false })?.isFile()) {
+          event.sender.startDrag({ file, icon });
+        }
+      } catch (error) {
+        console.warn('Could not start dragging the WAV export', error);
+      }
+    });
+  }
+
   handle(CHANNELS.filesSaveAudio, async (event, raw: unknown): Promise<SaveAudioResult> => {
     const owner = windowFor(event) ?? getMainWindow();
     assertTrustedMainFrame(event, owner);
@@ -829,14 +897,8 @@ export function registerIpc(
       ? await dialog.showSaveDialog(owner, options)
       : await dialog.showSaveDialog(options);
     if (picked.canceled || !picked.filePath) return { canceled: true };
-    const res = await net.fetch(source, {
-      method: req.method ?? 'GET',
-      headers: supervisor.requestHeaders(),
-      bypassCustomProtocolHandlers: true,
-    });
-    if (!res.ok) throw new Error(await downloadFailureMessage(res));
     await withSecurityScopedBookmark(picked.bookmark, async () =>
-      replaceFile(picked.filePath, Buffer.from(await res.arrayBuffer())),
+      replaceFile(picked.filePath, await downloadExport(source, req.method)),
     );
     return { canceled: false, path: picked.filePath };
   });
@@ -868,6 +930,7 @@ export function registerIpc(
   handle(CHANNELS.filesOpenExternal, async (event, raw: unknown) => {
     const owner = getMainWindow();
     assertTrustedMainFrame(event, owner);
+    if (process.env.VOICESTUDIO_CANTONESE_OFFLINE === '1') return;
     const target = assertString(raw, 'url');
     // Web and mail only. A local path is not a URL at all (`new URL` refuses a
     // POSIX path) and `file:` is in no allowlist here: both would launch a local

@@ -1150,6 +1150,11 @@ def _reference_asr_identity() -> str:
     try:
         from services import asr_backend as ab
 
+        if os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1":
+            from services.cantonese_models import whisper_snapshots
+
+            return "|".join(path for _, _, path, _ in whisper_snapshots()) or "none"
+
         parts = []
         if ab.asr_model_missing_error() is None:
             backend = ab.active_backend_id()
@@ -3712,6 +3717,9 @@ class CosyVoiceBackend(TTSBackend):
         ref_audio = kw.get("ref_audio")
         ref_text = kw.get("ref_text")
         instruct = kw.get("instruct")
+        speed = float(kw.get("speed", 1.0))
+        if not 0.5 <= speed <= 2.0:
+            raise ValueError("Speech speed must be between 0.5 and 2.0.")
 
         # Pick the right inference method based on what the caller provides:
         # 1. instruct + ref_audio → inference_instruct2 (emotion/dialect/speed)
@@ -3721,6 +3729,10 @@ class CosyVoiceBackend(TTSBackend):
         # CosyVoice 3 wants its system prompt ahead of every prompt, the
         # same construction as the sidecar (engines/cosyvoice_subprocess).
         v3 = type(self._model).__name__ == "CosyVoice3"
+        # Mirrored in the dependency-isolated CosyVoice sidecar.
+        dialect = str(language or "").lower().replace("_", "-").split("-")[0]
+        if v3 and dialect in {"yue", "cantonese"}:
+            instruct = f"Speak in Hong Kong Cantonese. Pronounce English words in English. {instruct or ''}".strip()
         pieces = []
         if instruct and ref_audio:
             # Instruct mode: "用四川话说<|endofprompt|>"
@@ -3729,16 +3741,16 @@ class CosyVoiceBackend(TTSBackend):
             if v3 and not instruct.startswith(self._SYSTEM_PROMPT):
                 instruct = f"{self._SYSTEM_PROMPT} {instruct}"
             results = self._model.inference_instruct2(
-                text, instruct, ref_audio, stream=False,
+                text, instruct, ref_audio, stream=False, speed=speed,
             )
         elif ref_audio and ref_text:
             prompt_text = self._v3_prompt(ref_text) if v3 else ref_text
             results = self._model.inference_zero_shot(
-                text, prompt_text, ref_audio, stream=False,
+                text, prompt_text, ref_audio, stream=False, speed=speed,
             )
         elif ref_audio and v3:
             results = self._model.inference_cross_lingual(
-                self._v3_prompt(text), ref_audio, stream=False,
+                self._v3_prompt(text), ref_audio, stream=False, speed=speed,
             )
         elif ref_audio:
             # Cross-lingual: prefix text with language tag if available.
@@ -3748,13 +3760,13 @@ class CosyVoiceBackend(TTSBackend):
                 lang_key = full_lang[:2] if len(full_lang) > 2 else full_lang
                 lang_tag = self.LANG_TAGS.get(full_lang) or self.LANG_TAGS.get(lang_key, "")
             results = self._model.inference_cross_lingual(
-                f"{lang_tag}{text}", ref_audio, stream=False,
+                f"{lang_tag}{text}", ref_audio, stream=False, speed=speed,
             )
         else:
             # No ref audio — try SFT with first available speaker.
             spks = self._model.list_available_spks()
             spk = spks[0] if spks else "中文女"
-            results = self._model.inference_sft(text, spk, stream=False)
+            results = self._model.inference_sft(text, spk, stream=False, speed=speed)
 
         for chunk in results:
             wav = chunk.get("tts_speech")
@@ -4278,6 +4290,8 @@ _REGISTRY: dict[str, type[TTSBackend]] = _LazyRegistry({
     "gpt-sovits":    GPTSoVITSBackend,
     "sherpa-onnx":   SherpaOnnxBackend,
 })
+if os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1":
+    _REGISTRY = {"omnivoice": OmniVoiceBackend}
 
 
 # ── ENGINE-06 last-error cache ─────────────────────────────────────────────
@@ -4440,7 +4454,7 @@ def preset_voices_of(cls) -> list[str]:
     return [v for v in voices if isinstance(v, str)]
 
 
-def list_backends(*, include_hidden: bool = False) -> list[dict]:
+def list_backends(*, include_hidden: bool = False, only: str | None = None) -> list[dict]:
     """Enumerate every registered backend with its availability state.
 
     On MPS, the explicit ``omnivoice-subprocess`` compatibility entry is
@@ -4504,10 +4518,15 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
     from services.engine_disk_usage import disk_summary_for
     from services.engine_evidence import snapshot as execution_snapshot
     caps = detect_host_caps()
-    installable = _sidecar_installable_ids()
+    installable = (
+        frozenset() if os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1"
+        else _sidecar_installable_ids()
+    )
 
     out: list[dict] = []
     for bid, cls in _REGISTRY.items():
+        if only is not None and bid != only:
+            continue
         if not include_hidden and caps.family == "mps" and bid == "omnivoice-subprocess":
             continue
         cls = _effective_backend_class(bid, cls, caps.family)
@@ -4944,6 +4963,8 @@ def gpu_routing_verdict() -> dict:
 
 
 def active_backend_id() -> str:
+    if os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1":
+        return "omnivoice"
     # Env var > persisted UI choice > default. Env wins so power-users can
     # pin a backend without the Settings picker silently undoing it.
     from core import prefs
@@ -4991,6 +5012,10 @@ def ensure_engine_licence(cls) -> None:
 
     engine_id = getattr(cls, "id", None)
     if not engine_id:
+        return
+    if os.environ.get("VOICESTUDIO_CANTONESE_OFFLINE") == "1":
+        # A reused cache snapshot is still the licensed OmniVoice repository.
+        ensure_engine_accepted(engine_id, "k2-fsa/OmniVoice")
         return
     try:
         identity = cls.configured_identity()

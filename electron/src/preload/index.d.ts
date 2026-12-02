@@ -59,6 +59,7 @@ export interface BackendStatus {
   /** The local engine crashed and can be started again on CPU (`backend.restartOnCpu`). */
   cpuRestartAvailable?: boolean;
   stage: BackendStage;
+  startupStep?: string;
   setupIssue?:
     | 'space'
     | 'access'
@@ -519,6 +520,11 @@ export interface VoiceStudioBridge {
     onPersistenceFlush(callback: () => void | Promise<void>): () => void;
   };
   backend: {
+    installOmniVoice?(locale: string): Promise<void>;
+    onOmniVoiceDownloadProgress?(cb: (percent: number) => void): () => void;
+    installWhisperSmall?(locale: string): Promise<boolean>;
+    chooseModelLibrary?(automatic: boolean): Promise<boolean>;
+    onWhisperDownloadProgress?(cb: (percent: number) => void): () => void;
     getStatus(): Promise<BackendStatus>;
     acknowledgeCrash(): Promise<NativeCrashRecord | undefined>;
     /** Subscribe to status changes. Returns an unsubscribe function. */
@@ -648,6 +654,8 @@ export interface VoiceStudioBridge {
     extractScript(input: { name: string; data: Uint8Array }): Promise<string>;
     /** Native "Save as…" for a generated take: main fetches the URL and writes the file. */
     saveAudio(req: SaveAudioRequest): Promise<SaveAudioResult>;
+    prepareAudioDrag?(req: SaveAudioRequest): Promise<string>;
+    startAudioDrag?(name: string): void;
     saveData(req: SaveDataRequest): Promise<SaveAudioResult>;
     /** Reveal an absolute path in Finder / Explorer / file manager. */
     revealPath(path: string): Promise<void>;

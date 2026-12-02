@@ -1,4 +1,10 @@
 {
+  "cloneTakes": {
+    "countLabel": "テイク数",
+    "generate": "{{count}} テイクを生成",
+    "progress": "テイク {{index}} / {{count}} を生成中",
+    "take": "テイク {{index}} / {{count}}"
+  },
   "cloneEmotion": {
     "title": "感情",
     "off": "オフ",
@@ -578,6 +584,7 @@
     "duration": "期間",
     "auto": "自動",
     "optional": "(オプション)",
+    "toggle_saved_voices": "保存済みの音声の表示を切り替える",
     "toggle_sidebar": "サイドバーの切り替え",
     "delete_profile": "プロフィールの削除",
     "personality_narrator": "ナレーター",
@@ -706,6 +713,7 @@
     "download_failed": "ファイルを保存できませんでした: {{message}}",
     "history_clear_confirm": "履歴からすべてのテイクを削除しますか?音声ファイルも削除されます。",
     "download": "名前を付けて保存…",
+    "drag_wav": "WAV ファイルをドラッグ",
     "download_format": "保存形式",
     "download_wav": "WAV（ロスレス）",
     "download_mp3": "MP3（小さいファイル）",
@@ -2919,6 +2927,15 @@
     "pockettts_accepted_toast": "PocketTTS の条件に同意しました。"
   },
   "engines": {
+    "omnivoice_runtime_unavailable": "OmniVoice の実行環境を利用できません。DMG から Cantonese Voice Studio を再インストールしてください。",
+    "omnivoice_ready": "OmniVoice はインストール済みで、オフラインで音声を生成できます。",
+    "omnivoice_install": "Download OmniVoice",
+    "omnivoice_required": "OmniVoice weights are required for local speech",
+    "omnivoice_setup_body": "Connect to download about 2.4 GB of OmniVoice weights. Text and recordings stay on this Mac.",
+    "omnivoice_setup_failed": "OmniVoice download failed. Check access to Hugging Face and free disk space, then retry Download OmniVoice.",
+    "omnivoice_preparing": "Preparing OmniVoice download…",
+    "omnivoice_downloading": "Downloading OmniVoice ({{percent}}%)",
+    "omnivoice_license": "OmniVoice weights are for non-commercial use. Its audio tokenizer has separate terms.",
     "selectCpuFallback": "{{engine}}: CPU で実行中 — {{reason}}",
     "selectWithCaveat": "{{engine}} に切り替えました — {{reason}}",
     "acceptLicense": "ライセンスに同意する",
@@ -4314,6 +4331,14 @@
     "credentials": "トークンを追加",
     "logs": "ログを開く"
   },
+  "sharedModelLibrary": {
+    "title": "共有モデルライブラリ",
+    "automatic": "ライブラリを自動検出",
+    "choose": "フォルダを選択…",
+    "reset": "自動検出を使用",
+    "readOnly": "共有モデル（読み取り専用）",
+    "failed": "モデルライブラリのフォルダを変更できませんでした。"
+  },
   "modelInstall": {
     "queued": "開始を待っています…",
     "downloading": "ダウンロード中…",
@@ -4475,5 +4500,28 @@
     "stop_dictation": "音声入力を停止",
     "settings": "設定",
     "quit": "終了"
+  },
+  "tone": {
+    "saved_voices": "Saved Voices",
+    "editor": "Cantonese Pitch Editor",
+    "history": "History",
+    "edit_pitch": "Edit Pitch",
+    "title": "Cantonese lexical tones",
+    "help": "Import a take from Clone or a recording (WAV, MP3, M4A; up to 120 seconds / 25 MB). Drag to select a syllable; zoom to refine it. Tone presets use the speaker’s relative pitch range. Add three points and drag vertically, or enter Hz. Praat PSOLA preserves the speech envelope; unvoiced regions stay unchanged. No musical-note quantization. Originals and edit recipes stay on this computer.",
+    "restore": "Reopen last edit",
+    "zoom": "Zoom",
+    "graph": "Speech waveform and F0 in Hz. Select a region by dragging, or enter start and end below.",
+    "start": "Start (seconds)",
+    "end": "End (seconds)",
+    "shift": "Shift (semitones)",
+    "presets": "Cantonese relative tone presets",
+    "points": "Add pitch points",
+    "point": "Pitch point",
+    "apply": "Apply pitch edit",
+    "undo": "Undo",
+    "before": "Before (original)",
+    "after": "After (edited)",
+    "export": "Export WAV",
+    "import": "Import recording"
   }
 }

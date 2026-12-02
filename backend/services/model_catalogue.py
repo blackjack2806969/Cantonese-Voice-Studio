@@ -13,6 +13,7 @@ from pathlib import Path
 logger = logging.getLogger("omnivoice.setup.models")
 
 _YAML_PATH = Path(__file__).resolve().parents[1] / "config" / "models.yaml"
+CANTONESE_REFERENCE_ASR_REPO = "alvanlii/whisper-small-cantonese"
 
 
 def _load_models_from_yaml() -> list[dict]:
