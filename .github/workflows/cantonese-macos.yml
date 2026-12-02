@@ -18,7 +18,10 @@ on:
       - '.github/workflows/cantonese-macos.yml'
 permissions:
   contents: read
+  actions: read
 env:
+  CANTONESE_V0410_BUILD: '46934343425'
+  CANTONESE_V0410_ARTIFACT: '15635703606'
   CANTONESE_V0410_SOURCE: 'a3254c83c68d7fea0b8b5f8d0cd2650d3b686cac'
 jobs:
   macos-arm64:
@@ -46,6 +49,7 @@ jobs:
         with:
           targets: aarch64-apple-darwin
       - name: Install and stage the existing Python runtime and local ffmpeg
+        if: github.ref_name != 'release-validation/v0.4.10'
         env:
           UV_PYTHON_PREFERENCE: only-managed
         run: |
@@ -54,6 +58,7 @@ jobs:
           .venv/bin/python scripts/stage_mas_python.py --python .venv/bin/python --lock uv.lock --output electron/build/python-runtime
           .venv/bin/python scripts/stage_mas_media.py --download --output electron/build/media-tools
       - name: Verify audio and offline networking
+        if: github.ref_name != 'release-validation/v0.4.10'
         env:
           HF_HUB_OFFLINE: '1'
           HF_HUB_CACHE: ${{ runner.temp }}/empty-hf
@@ -63,6 +68,7 @@ jobs:
           .venv/bin/python -m pytest tests/test_lexical_pitch.py tests/test_lexical_pitch_api.py tests/test_cantonese_offline.py tests/test_model_licenses.py tests/test_startup_profile_reconcile_background.py -q
           /usr/bin/sandbox-exec -f packaging/cantonese/offline.sb .venv/bin/python scripts/check_cantonese_sandbox.py
       - name: Build and test the existing Electron UI
+        if: github.ref_name != 'release-validation/v0.4.10'
         run: |
           bun install --frozen-lockfile
           (ulimit -n 128; node electron/tests/cantonese-sign-walk.test.mjs)
@@ -74,6 +80,7 @@ jobs:
           bun run build:web
           bun x electron-builder --config electron-builder.config.mjs --mac --arm64 --publish never
       - name: Retain downloadable DMG and app ZIP
+        if: github.ref_name != 'release-validation/v0.4.10'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: Cantonese-Voice-Studio-macOS-arm64
@@ -82,6 +89,44 @@ jobs:
           path: |
             electron/release/*.dmg
             electron/release/*arm64*.zip
+      - name: Verify the original v0.4.10 build gates and artifact
+        if: github.ref_name == 'release-validation/v0.4.10'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$CANTONESE_V0410_SOURCE"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANTONESE_V0410_BUILD/jobs" | jq -e '
+            any(.jobs[]; .name == "macos-arm64" and
+              ([.steps[] | select(.conclusion == "success") | .name] as $passed |
+               ["Verify audio and offline networking", "Build and test the existing Electron UI",
+                "Retain downloadable DMG and app ZIP"] - $passed == []))
+          '
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$CANTONESE_V0410_ARTIFACT" | jq -e --argjson run "$CANTONESE_V0410_BUILD" '
+            .workflow_run.id == $run and .expired == false and
+            .workflow_run.head_sha == "050c36c5906d147ad5839770c1f537a84413c368" and
+            .digest == "sha256:eb6cd6379ab74babc02fb57f2da438fd74a525def3eca868f99d415c4c94bd43"
+          '
+      - name: Download the original v0.4.10 DMG and ZIP for acceptance
+        if: github.ref_name == 'release-validation/v0.4.10'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ env.CANTONESE_V0410_ARTIFACT }}
+          run-id: ${{ env.CANTONESE_V0410_BUILD }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          path: electron/release
+      - name: Prepare the v0.4.10 retest harness without rebuilding
+        if: github.ref_name == 'release-validation/v0.4.10'
+        env:
+          UV_PYTHON_PREFERENCE: only-managed
+        run: |
+          test "$(uname -m)" = arm64
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          git show "$GITHUB_SHA:electron/tests/cantonese-packaged-smoke.mjs" > electron/tests/cantonese-packaged-smoke.mjs
+          git show "$GITHUB_SHA:electron/tests/cantonese-upgrade-smoke.mjs" > electron/tests/cantonese-upgrade-smoke.mjs
+          uv sync --frozen --no-dev --no-editable --no-install-project --python 3.11
+          bun install --frozen-lockfile
+          /usr/bin/sandbox-exec -f packaging/cantonese/offline.sb .venv/bin/python scripts/check_cantonese_sandbox.py
       - name: Verify branding and behaviour in the application installed from the DMG
         run: |
           dmgs=(electron/release/Cantonese-Voice-Studio-*-mac-arm64.dmg)
@@ -120,8 +165,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$(git rev-parse HEAD)" = "$CANTONESE_V0410_SOURCE"
-          git fetch --depth=1 origin "$GITHUB_SHA"
-          git show "$GITHUB_SHA:electron/tests/cantonese-upgrade-smoke.mjs" > electron/tests/cantonese-upgrade-smoke.mjs
           baseline="$RUNNER_TEMP/cantonese-v048"
           mkdir -p "$baseline"
           gh release download cantonese-macos-0.4.8 --repo "$GITHUB_REPOSITORY" \
@@ -147,9 +190,19 @@ jobs:
     needs: macos-arm64
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        if: github.ref_name == 'release-validation/v0.4.10'
+        with:
+          artifact-ids: ${{ env.CANTONESE_V0410_ARTIFACT }}
+          run-id: ${{ env.CANTONESE_V0410_BUILD }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          path: installers
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        if: github.ref_name != 'release-validation/v0.4.10'
         with:
           name: Cantonese-Voice-Studio-macOS-arm64
           path: installers

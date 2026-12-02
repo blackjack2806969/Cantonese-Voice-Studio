@@ -40,21 +40,24 @@ async function withClone(executablePath, version, check) {
 }
 
 await withClone(baseline, '0.4.8', async (page, script) => {
-  const status = await page.evaluate(async ({ name, transcript, wav }) => {
+  const profile = await page.evaluate(async ({ name, transcript, wav }) => {
     const body = new FormData();
     body.set('name', name);
     body.set('ref_text', transcript);
     body.set('ref_audio', new Blob([Uint8Array.from(wav)], { type: 'audio/wav' }), 'reference.wav');
-    return (await fetch('/api/profiles', { method: 'POST', body, signal: AbortSignal.timeout(30_000) })).status;
+    const response = await fetch('/api/profiles', { method: 'POST', body, signal: AbortSignal.timeout(30_000) });
+    if (!response.ok) throw new Error(`v0.4.8 profile write returned ${response.status}`);
+    return response.json();
   }, { name, transcript, wav });
-  assert.equal(status, 200, 'v0.4.8 must save the voice in its real backend');
+  assert(profile.id, 'v0.4.8 must save the voice in its real backend');
   await page.reload();
   await script.fill(draft);
   await page.getByRole('complementary', { name: 'Saved voices', exact: true })
     .getByRole('button', { name, exact: true }).click();
-  await page.waitForFunction(draft =>
-    JSON.parse(localStorage.getItem('voicestudio.clone.settings.v1') ?? '{}').text === draft,
-  draft, { polling: 100 });
+  await page.waitForFunction(({ draft, id }) => {
+    const saved = JSON.parse(localStorage.getItem('voicestudio.clone.settings.v1') ?? '{}');
+    return saved.text === draft && saved.selectedProfileId === id;
+  }, { draft, id: profile.id }, { polling: 100 });
 });
 
 await withClone(candidate, '0.4.10', async (page, script) => {
