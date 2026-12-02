@@ -1,4 +1,4 @@
-name: Retest and publish existing v0.4.9 installers
+name: Retest v0.4.9 with bounded cleanup and publish
 on:
   push:
     branches: [release-validation/v0.4.9]
@@ -14,7 +14,7 @@ env:
 jobs:
   acceptance:
     if: github.repository == 'blackjack2806969/Cantonese-Voice-Studio'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     permissions:
       actions: read
@@ -64,6 +64,7 @@ jobs:
           test "$(uname -m)" = arm64
           uv sync --frozen --no-dev --no-editable --no-install-project --python 3.11
           bun install --frozen-lockfile
+          node --test electron/tests/desktop-harness-exit.test.mjs
           /usr/bin/sandbox-exec -f packaging/cantonese/offline.sb .venv/bin/python scripts/check_cantonese_sandbox.py
       - name: Verify branding and behaviour in the application installed from the DMG
         run: |
