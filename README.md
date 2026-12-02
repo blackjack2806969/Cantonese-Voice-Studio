@@ -6,10 +6,9 @@
   <p><a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.10/Cantonese-Voice-Studio-0.4.10-mac-arm64.dmg"><strong>Download v0.4.10 DMG</strong></a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.10/Cantonese-Voice-Studio-0.4.10-mac-arm64.zip">ZIP</a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.10">Pre-release notes</a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/tree/cantonese-macos-0.4.10">Corresponding v0.4.10 source code</a></p>
 </div>
 
-This pre-release passed macOS ARM64 CI. Physical M1 Ultra acceptance is still pending. [v0.4.8 fallback](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.8)
+**Current download: v0.4.10 pre-release.** It passed hosted macOS ARM64 packaged tests, including an upgrade from v0.4.8. Physical M1 Ultra acceptance is pending. [CI verification](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46935458042) · [v0.4.8 fallback](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.8)
 
-
-New in v0.4.10: the Saved Voices sidebar in Clone can collapse and remembers its state. [Expanded screenshot](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.10/clone-saved-voices-expanded.png) · [Collapsed screenshot](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.10/clone-saved-voices-collapsed.png)
+The Saved Voices sidebar in Clone can collapse and remembers its state.
 
 ## Privacy and security
 
@@ -17,10 +16,10 @@ Scripts, reference recordings, saved voices and generated audio are processed on
 
 ## Make and edit a take
 
-1. Install the app from the DMG on an Apple Silicon Mac. The installer is ad-hoc signed and Apple notarization is pending.
-2. Open **Clone** and review the OmniVoice model terms. The app reuses compatible OmniVoice and Whisper weights from VoiceStudio or Hugging Face caches. Under **Settings → Models**, you can also choose a shared library folder. Download OmniVoice (about 2.4 GiB) if its weights are missing. The Pitch Editor works without model weights. [Installation and offline model setup](https://github.com/blackjack2806969/Cantonese-Voice-Studio/blob/cantonese-macos-0.4.10/docs/cantonese-offline.md)
+1. Install the app from the DMG on an Apple Silicon Mac. It bundles Python and FFmpeg and installs independently of the original VoiceStudio app. The installer is ad-hoc signed and Apple notarization is pending.
+2. Open **Clone** and review the OmniVoice model terms. The app can reuse any compatible OmniVoice and Whisper weights already available from VoiceStudio or Hugging Face caches. Under **Settings → Models**, you can also choose a shared library folder. Download OmniVoice (about 2.4 GiB) if its weights are missing. The Pitch Editor works without model weights. [Installation and offline model setup](https://github.com/blackjack2806969/Cantonese-Voice-Studio/blob/cantonese-macos-0.4.10/docs/cantonese-offline.md)
 3. Import a clean 5–15 second reference recording with the speaker’s permission and leave the transcript blank to transcribe locally. You can edit it or type it yourself. When no compatible ASR model is available, **Settings → Models** offers Cantonese-tuned Whisper small (~1 GB). Choose Cantonese, enter your script (including English words where needed), set the speech speed and preview the take. You can save the voice for reuse.
-4. From **Clone** or **History**, choose **Edit Pitch**. Select a syllable on the waveform and use a speaker-relative Cantonese tone preset (55, 25, 33, 21, 23 or 22), drag F0 points or shift by semitones. Compare before and after, undo as needed and export WAV. Edits preserve the original take.
+4. If pronunciation sounds wrong, use **Multiple Takes** first to regenerate the full sentence and choose the most natural version. For a minor tone adjustment, go to **Clone** or **History** and choose **Edit Pitch**. Select a syllable on the waveform and use a speaker-relative Cantonese tone preset (55, 25, 33, 21, 23 or 22), drag F0 points or shift by semitones. Compare before and after, undo as needed and export WAV. Edits preserve the original take.
 
 On macOS, drag the WAV handle in **Clone**, **History** or the **Pitch Editor** into a native file drop target. The exported WAV remains in the app’s Drag Exports folder.
 
@@ -28,7 +27,7 @@ On macOS, drag the WAV handle in **Clone**, **History** or the **Pitch Editor** 
 
 In **Clone**, choose 1, 3 or 5 takes (default: 1). OmniVoice generates variations of the same sentence sequentially, using the same voice and settings but a different random seed for each take. The loaded model is reused within the batch.
 
-Compare pronunciation, rhythm and delivery, choose your preferred take, then fine-tune individual Cantonese tones in the Pitch Editor. Each completed take can be played, exported to WAV or opened for pitch editing independently. Completed takes are saved to History and remain available if you cancel or a later take fails. An inference already running may take time to finish after cancellation.
+Compare pronunciation, rhythm and delivery, choose the take with the most natural pronunciation. Use the Pitch Editor if an individual syllable still needs a minor tone adjustment. Each completed take can be played, exported to WAV or opened for pitch editing independently. Completed takes are saved to History and remain available if you cancel or a later take fails. An inference already running may take time to finish after cancellation.
 
 Multiple takes give you more choices; they do not guarantee better pronunciation and require additional generation time.
 
@@ -39,28 +38,34 @@ Multiple takes give you more choices; they do not guarantee better pronunciation
 >
 > **Avoid:** If `開會` sounds wrong, do not generate `開會` on its own and splice it into the original recording. Isolated words may have different rhythm and intonation.
 >
-> **To correct it:** Regenerate the sentence using Multiple Takes, compare the results, and choose the take with the most natural pronunciation and tone. The Pitch Editor can be used for minor tonal adjustments, but its effectiveness may vary and it is not recommended as the primary method for correcting pronunciation errors.
+> **To correct it:** Regenerate the full sentence using Multiple Takes, compare pronunciation and tone, and choose the most natural version. Use the Pitch Editor for minor tone adjustments after choosing a take.
 
 ## Screenshots
 
-The Clone screenshot shows the take-count selector and completed takes from the [v0.4.0 macOS ARM64 packaged-app tests](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46156322338). The other four screenshots are from [v0.3.1 packaged-app tests](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46128615288).
+All screenshots below were captured during the [v0.4.10 macOS ARM64 packaged-app tests](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46935458042).
 
 ### Clone
 
-[![Clone workspace with the 1, 3 and 5 take selector and completed takes](docs/screenshots/ui-01-clone-v0.4.0.png)](docs/screenshots/ui-01-clone-v0.4.0.png)
+**Saved Voices sidebar expanded**
+
+[![Saved Voices sidebar expanded](docs/screenshots/v0.4.10/clone-saved-voices-expanded.png)](docs/screenshots/v0.4.10/clone-saved-voices-expanded.png)
+
+**Saved Voices sidebar collapsed**
+
+[![Saved Voices sidebar collapsed](docs/screenshots/v0.4.10/clone-saved-voices-collapsed.png)](docs/screenshots/v0.4.10/clone-saved-voices-collapsed.png)
 
 ### Cantonese Pitch Editor
 
-[![Cantonese Pitch Editor](docs/screenshots/ui-02-cantonese-pitch-editor.png)](docs/screenshots/ui-02-cantonese-pitch-editor.png)
+[![Cantonese Pitch Editor](docs/screenshots/v0.4.10/ui-02-cantonese-pitch-editor.png)](docs/screenshots/v0.4.10/ui-02-cantonese-pitch-editor.png)
 
 <details>
 <summary>Saved Voices, History and Settings</summary>
 
-[![Saved Voices](docs/screenshots/ui-03-saved-voices.png)](docs/screenshots/ui-03-saved-voices.png)
+[![Saved Voices](docs/screenshots/v0.4.10/ui-03-saved-voices.png)](docs/screenshots/v0.4.10/ui-03-saved-voices.png)
 
-[![History](docs/screenshots/ui-04-history.png)](docs/screenshots/ui-04-history.png)
+[![History](docs/screenshots/v0.4.10/ui-04-history.png)](docs/screenshots/v0.4.10/ui-04-history.png)
 
-[![Settings](docs/screenshots/ui-05-settings.png)](docs/screenshots/ui-05-settings.png)
+[![Settings](docs/screenshots/v0.4.10/ui-05-settings.png)](docs/screenshots/v0.4.10/ui-05-settings.png)
 
 </details>
 

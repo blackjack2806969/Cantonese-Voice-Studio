@@ -6,10 +6,9 @@
   <p><a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.10/Cantonese-Voice-Studio-0.4.10-mac-arm64.dmg"><strong>下載 v0.4.10 DMG</strong></a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.10/Cantonese-Voice-Studio-0.4.10-mac-arm64.zip">ZIP</a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.10">預發佈版本說明</a> · <a href="https://github.com/blackjack2806969/Cantonese-Voice-Studio/tree/cantonese-macos-0.4.10">v0.4.10 對應原始碼</a></p>
 </div>
 
-已喺 macOS ARM64 CI 驗證預發佈版本，實體 M1 Ultra 驗收仍待完成。 [v0.4.8 備用版本](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.8)
+**目前可下載版本係 v0.4.10 預發佈版。** 已通過 GitHub 託管 macOS ARM64 打包測試，包括由 v0.4.8 升級；實體 M1 Ultra 驗收仍待完成。[CI 驗證紀錄](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46935458042) · [v0.4.8 備用版本](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.8)
 
-
-v0.4.10 新增：Clone 嘅 Saved Voices 側欄可以摺疊，並記住上次狀態。[展開截圖](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.10/clone-saved-voices-expanded.png) · [摺疊截圖](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/download/cantonese-macos-0.4.10/clone-saved-voices-collapsed.png)
+Clone 嘅已儲存聲線側欄可以摺疊，並記住上次狀態。
 
 ## 私隱同資訊保安
 
@@ -17,10 +16,10 @@ v0.4.10 新增：Clone 嘅 Saved Voices 側欄可以摺疊，並記住上次狀�
 
 ## 生成同修正語音
 
-1. 喺 Apple Silicon Mac 開啟 DMG 安裝。安裝包採用 ad-hoc 簽署，尚未經 Apple 公證。
-2. 開啟 **Clone**，閱讀 OmniVoice 模型條款。App 會重用原版 VoiceStudio 或 Hugging Face 快取入面兼容嘅 OmniVoice 同 Whisper 權重。你亦可以喺「設定 → 模型」選擇共用模型庫資料夾。如果缺少 OmniVoice 權重，可以下載（約 2.4 GiB）。修音工具毋須安裝模型權重。[安裝及離線模型設定（英文）](https://github.com/blackjack2806969/Cantonese-Voice-Studio/blob/cantonese-macos-0.4.10/docs/cantonese-offline.md)
+1. 喺 Apple Silicon Mac 開啟 DMG 安裝。App 已內置 Python 同 FFmpeg，可以獨立安裝，毋須先安裝原版 VoiceStudio。安裝包採用 ad-hoc 簽署，尚未經 Apple 公證。
+2. 開啟 **Clone**，閱讀 OmniVoice 模型條款。如已有模型權重，App 可以重用原版 VoiceStudio 或 Hugging Face 快取入面兼容嘅 OmniVoice 同 Whisper 權重。你亦可以喺「設定 → 模型」選擇共用模型庫資料夾。如果缺少 OmniVoice 權重，可以下載（約 2.4 GiB）。修音工具毋須安裝模型權重。[安裝及離線模型設定（英文）](https://github.com/blackjack2806969/Cantonese-Voice-Studio/blob/cantonese-macos-0.4.10/docs/cantonese-offline.md)
 3. 匯入一段約 5–15 秒、清晰而且已獲講者同意嘅參考錄音，留空逐字稿就會喺本機轉寫。你可以修改或直接輸入逐字稿。冇兼容語音辨識模型時，可以喺「設定 → 模型」下載廣東話 Whisper small（約 1 GB）。選擇廣東話，輸入配音稿（可以夾雜英文），設定語速同試聽。你可以儲存聲線下次再用。
-4. 喺 **Clone** 或 **History** 選擇 **Edit Pitch**。喺波形選取音節，套用按講者音域調整嘅廣東話六聲預設（55、25、33、21、23、22），拖動 F0 音高點，或者按半音調整。可以比較修正前後、復原同輸出 WAV，原始音訊會保留。
+4. 如果發音唔準，先用 **多版本生成** 重生成句，試聽後揀最自然嘅版本。如需微調個別音節嘅聲調，可以喺 **Clone** 或 **History** 選擇 **Edit Pitch**。喺波形選取音節，套用按講者音域調整嘅廣東話六聲預設（55、25、33、21、23、22），拖動 F0 音高點，或者按半音調整。可以比較修正前後、復原同輸出 WAV，原始音訊會保留。
 
 喺 macOS，可以由 **Clone**、**History** 或音高編輯器嘅拖曳掣拖出 WAV。匯出檔案會保留喺 App 嘅 Drag Exports 資料夾。
 
@@ -28,7 +27,7 @@ v0.4.10 新增：Clone 嘅 Saved Voices 側欄可以摺疊，並記住上次狀�
 
 喺 **Clone** 選擇生成 1、3 或 5 個版本（預設係 1 個）。OmniVoice 會用相同句子、聲線同設定，以唔同隨機種子逐個生成，同一批次會重用已載入嘅模型。
 
-比較各個版本嘅發音、節奏同語氣，揀最適合嘅版本，再用廣東話修音工具微調個別音節嘅聲調。每個已完成嘅版本都可以獨立試聽、輸出 WAV 或開啟修音工具，亦會儲存到 History。即使取消生成或者之後嘅版本生成失敗，已完成嘅版本仍然保留。取消後，正在執行嘅推理可能需要一段時間先完成。
+比較各個版本嘅發音、節奏同語氣，揀發音最自然嘅版本。仍需微調個別音節嘅聲調時，可以用廣東話修音工具。每個已完成嘅版本都可以獨立試聽、輸出 WAV 或開啟修音工具，亦會儲存到 History。即使取消生成或者之後嘅版本生成失敗，已完成嘅版本仍然保留。取消後，正在執行嘅推理可能需要一段時間先完成。
 
 多版本生成提供更多選擇，但唔保證讀音一定更準，亦需要額外生成時間。
 
@@ -39,28 +38,34 @@ v0.4.10 新增：Clone 嘅 Saved Voices 側欄可以摺疊，並記住上次狀�
 >
 > **避免做法：** 如果「開會」讀得唔啱，唔好淨係生成「開會」兩個字，再剪接返入原本嘅錄音。單獨生成嘅詞語，節奏同語調可能同原句唔一致。
 >
-> **修正方法：** 如果只係「會」字聲調唔啱，就喺修音工具選取該音節調整聲調。如果係字音本身讀錯，就重新生成成句「聽日朝早九點要開會，記得準時返嚟。」，亦可以用多版本生成功能比較結果，再揀最適合嘅版本。
+> **修正方法：** 用多版本生成重生成句，比較發音同聲調，揀最自然嘅版本。修音工具只係微調聲調嘅選項，修正錯讀時應先重生。
 
 ## 實際介面
 
-語音複製截圖擷取自 [v0.4.0 macOS ARM64 打包測試](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46156322338)，展示版本數量選項同已完成嘅版本。其餘四張截圖來自 [v0.3.1 打包測試](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46128615288)。
+以下截圖全部擷取自 [v0.4.10 macOS ARM64 打包測試](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/46935458042)。
 
 ### 語音複製
 
-[![語音複製介面，顯示 1、3、5 個版本選項同已完成嘅版本](docs/screenshots/ui-01-clone-v0.4.0.png)](docs/screenshots/ui-01-clone-v0.4.0.png)
+**已儲存聲線側欄展開**
+
+[![已儲存聲線側欄展開](docs/screenshots/v0.4.10/clone-saved-voices-expanded.png)](docs/screenshots/v0.4.10/clone-saved-voices-expanded.png)
+
+**已儲存聲線側欄摺疊**
+
+[![已儲存聲線側欄摺疊](docs/screenshots/v0.4.10/clone-saved-voices-collapsed.png)](docs/screenshots/v0.4.10/clone-saved-voices-collapsed.png)
 
 ### 廣東話修音
 
-[![廣東話修音](docs/screenshots/ui-02-cantonese-pitch-editor.png)](docs/screenshots/ui-02-cantonese-pitch-editor.png)
+[![廣東話修音](docs/screenshots/v0.4.10/ui-02-cantonese-pitch-editor.png)](docs/screenshots/v0.4.10/ui-02-cantonese-pitch-editor.png)
 
 <details>
 <summary>已儲存聲線、歷史紀錄同設定</summary>
 
-[![已儲存聲線](docs/screenshots/ui-03-saved-voices.png)](docs/screenshots/ui-03-saved-voices.png)
+[![已儲存聲線](docs/screenshots/v0.4.10/ui-03-saved-voices.png)](docs/screenshots/v0.4.10/ui-03-saved-voices.png)
 
-[![歷史紀錄](docs/screenshots/ui-04-history.png)](docs/screenshots/ui-04-history.png)
+[![歷史紀錄](docs/screenshots/v0.4.10/ui-04-history.png)](docs/screenshots/v0.4.10/ui-04-history.png)
 
-[![設定](docs/screenshots/ui-05-settings.png)](docs/screenshots/ui-05-settings.png)
+[![設定](docs/screenshots/v0.4.10/ui-05-settings.png)](docs/screenshots/v0.4.10/ui-05-settings.png)
 
 </details>
 
