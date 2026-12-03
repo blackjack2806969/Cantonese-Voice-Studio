@@ -698,6 +698,11 @@ try {
   const beforeClear = await readHistory();
   const starredTake = beforeClear.find(take => take.audio_path === audioPath);
   assert(starredTake && beforeClear.length > 1);
+  const generatedWav = name => join(cache, 'data', 'outputs', name);
+  const unstarredWav = generatedWav(completed[0].path);
+  const starredWav = generatedWav(starredTake.audio_path);
+  assert((await stat(unstarredWav)).isFile());
+  assert((await stat(starredWav)).isFile());
   assert.equal(await page.evaluate(async id => (await fetch(`/api/history/${encodeURIComponent(id)}/starred`, {
     method: 'PUT', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ starred: true }), signal: AbortSignal.timeout(5000),
@@ -718,11 +723,8 @@ try {
   await clearDialog.getByRole('button', { name: 'Delete', exact: true }).click();
   await clearDialog.waitFor({ state: 'hidden' });
   assert.deepEqual((await readHistory()).map(take => take.id), [starredTake.id]);
-  const wavStatus = path => page.evaluate(async name => (
-    await fetch('/api/audio/' + encodeURIComponent(name), { signal: AbortSignal.timeout(5000) })
-  ).status, path);
-  assert.equal(await wavStatus(starredTake.audio_path), 200);
-  assert.equal(await wavStatus(completed[0].path), 404);
+  assert((await stat(starredWav)).isFile());
+  await assert.rejects(stat(unstarredWav), { code: 'ENOENT' });
   await page.goto('app://voicestudio/#/history');
   await page.getByRole('button', { name: 'Clear history', exact: true }).click();
   assert(await keepStarred.isChecked());
@@ -731,14 +733,15 @@ try {
   await clearDialog.waitFor({ state: 'hidden' });
   await page.getByText('No takes yet.', { exact: true }).waitFor();
   assert.deepEqual(await readHistory(), []);
-  assert.equal(await wavStatus(starredTake.audio_path), 404);
+  await assert.rejects(stat(starredWav), { code: 'ENOENT' });
   assert.deepEqual(await readFile(clonedDragFile), speech);
 
   await closePackagedElectron(app);
   app = await launch();
   page = await app.firstWindow();
   await page.waitForURL('app://voicestudio/**');
-  await pollUntil(async () => (await page.evaluate(() => window.voicestudio.backend.getStatus())).stage === 'ready',
+  await pollUntil(() => page.evaluate(async () =>
+    (await fetch('/api/health', { cache: 'no-store', signal: AbortSignal.timeout(3000) })).ok).catch(() => false),
     180000, 'The app did not restart after clearing History');
   assert.deepEqual(await readHistory(), []);
   assert.equal(await page.evaluate(async id => (
