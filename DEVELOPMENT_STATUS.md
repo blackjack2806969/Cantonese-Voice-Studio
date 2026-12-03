@@ -499,5 +499,9 @@ physical Mac remains open.
   A previously played WAV still returned HTTP 200 in the harness, which
   could not establish whether the file remained on disk.
 - The [ARM64 retest](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/47184227656)
-  reuses the same installers and checks the actual WAV paths. Publication and
-  integration into main depend on the full packaged and upgrade checks.
+  was configured to reuse the same installers and check the actual WAV paths.
+  GitHub cancelled it before allocating a runner. The job annotation reads
+  “The job was not acquired by Runner of type hosted even after multiple
+  attempts” and identifies macOS ARM64 capacity constraints. No retest or
+  upgrade steps ran. Publication and integration into main remain gated on
+  those checks.
