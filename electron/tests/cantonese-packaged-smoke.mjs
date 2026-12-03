@@ -234,7 +234,7 @@ try {
   await pollUntil(() => copyLog.isEnabled(), 15000, 'The Clone log viewer could not read the local backend log');
   await app.evaluate(({ clipboard }) => clipboard.clear());
   await copyLog.click();
-  await pollUntil(() => app.evaluate(({ clipboard }) => clipboard.readText().trim()),
+  await pollUntil(() => app.evaluate(async ({ clipboard }) => (await clipboard.readText()).trim()),
     10000, 'Copy Log did not write the local backend log to the clipboard');
   await localLogs.getByRole('button', { name: 'Close', exact: true }).click();
   await localLogs.waitFor({ state: 'hidden' });
