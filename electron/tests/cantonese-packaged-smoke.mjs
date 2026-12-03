@@ -689,6 +689,62 @@ try {
   assert(!privateModels.includes(repoCache) && !privateModels.includes(originalWhisper));
   assert(!privateModels.includes(modelDirectory(whisperRepo)));
   console.log('PASS: upstream and manually selected caches were used directly and remained unchanged.');
+
+  const readHistory = () => page.evaluate(async () => {
+    const response = await fetch('/api/history', { signal: AbortSignal.timeout(5000) });
+    if (!response.ok) throw new Error(`History returned ${response.status}`);
+    return response.json();
+  });
+  const beforeClear = await readHistory();
+  const starredTake = beforeClear.find(take => take.audio_path === audioPath);
+  assert(starredTake && beforeClear.length > 1);
+  assert.equal(await page.evaluate(async id => (await fetch(`/api/history/${encodeURIComponent(id)}/starred`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ starred: true }), signal: AbortSignal.timeout(5000),
+  })).status, starredTake.id), 200);
+  await page.goto('app://voicestudio/#/clone');
+  await recentTakes(page).getByRole('button', { name: 'Starred', exact: true }).click();
+  const clearClone = recentTakes(page).getByRole('button', { name: 'Clear history', exact: true });
+  const clearDialog = page.getByRole('dialog', { name: 'Clear history', exact: true });
+  const keepStarred = clearDialog.getByRole('checkbox', { name: 'Keep starred takes' });
+  await clearClone.click();
+  assert(await keepStarred.isChecked());
+  await clearDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await clearDialog.waitFor({ state: 'hidden' });
+  assert.deepEqual((await readHistory()).map(take => take.id), beforeClear.map(take => take.id));
+
+  await clearClone.click();
+  assert(await keepStarred.isChecked());
+  await clearDialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await clearDialog.waitFor({ state: 'hidden' });
+  assert.deepEqual((await readHistory()).map(take => take.id), [starredTake.id]);
+  const wavStatus = path => page.evaluate(async name => (
+    await fetch('/api/audio/' + encodeURIComponent(name), { signal: AbortSignal.timeout(5000) })
+  ).status, path);
+  assert.equal(await wavStatus(starredTake.audio_path), 200);
+  assert.equal(await wavStatus(completed[0].path), 404);
+  await page.goto('app://voicestudio/#/history');
+  await page.getByRole('button', { name: 'Clear history', exact: true }).click();
+  assert(await keepStarred.isChecked());
+  await keepStarred.uncheck();
+  await clearDialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await clearDialog.waitFor({ state: 'hidden' });
+  await page.getByText('No takes yet.', { exact: true }).waitFor();
+  assert.deepEqual(await readHistory(), []);
+  assert.equal(await wavStatus(starredTake.audio_path), 404);
+  assert.deepEqual(await readFile(clonedDragFile), speech);
+
+  await closePackagedElectron(app);
+  app = await launch();
+  page = await app.firstWindow();
+  await page.waitForURL('app://voicestudio/**');
+  await pollUntil(async () => (await page.evaluate(() => window.voicestudio.backend.getStatus())).stage === 'ready',
+    180000, 'The app did not restart after clearing History');
+  assert.deepEqual(await readHistory(), []);
+  assert.equal(await page.evaluate(async id => (
+    await fetch('/api/profiles/' + encodeURIComponent(id) + '/audio', { signal: AbortSignal.timeout(5000) })
+  ).status, profile.id), 200, 'The saved voice reference must survive both clear operations');
+  console.log('PASS: both History views cleared the same collection, with cancel, starred retention, WAV cleanup and persistence after restart. Saved voices and exports survived.');
 } catch (error) {
   acceptanceFailed = true;
   console.error('Packaged acceptance failed:', error);

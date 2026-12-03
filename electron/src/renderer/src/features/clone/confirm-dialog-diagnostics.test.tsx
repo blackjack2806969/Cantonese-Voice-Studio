@@ -103,7 +103,7 @@ async function fixture(initiallyOn: boolean) {
         description="clear"
         confirmLabel="confirm"
         onConfirm={async () => {
-          await mutation.mutateAsync();
+          await mutation.mutateAsync(true);
         }}
       />
     );

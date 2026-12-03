@@ -22,8 +22,13 @@ export async function fullTake(item: HistoryItem): Promise<HistoryItem> {
   return item.text_truncated ? getHistoryItem(item.id) : item;
 }
 
-export async function clearHistory(): Promise<void> {
-  await apiFetch('/history', { method: 'DELETE' });
+export interface ClearHistoryResult {
+  cleared: boolean;
+  deleted_ids: string[];
+}
+
+export function clearHistory(keepStarred: boolean): Promise<ClearHistoryResult> {
+  return apiJson<ClearHistoryResult>(`/history?keep_starred=${keepStarred}`, { method: 'DELETE' });
 }
 
 export async function deleteHistoryItem(id: string): Promise<void> {

@@ -3235,19 +3235,42 @@ def set_history_starred(history_id: str, body: _StarBody):
     return {"id": history_id, "starred": body.starred}
 
 @router.delete("/history", dependencies=[Depends(require_admin)])
-def clear_history():
+def clear_history(keep_starred: bool = False):
+    doomed: list[str] = []
     with db_conn() as conn:
-        rows = conn.execute("SELECT audio_path FROM generation_history").fetchall()
-        conn.execute("DELETE FROM generation_history")
-    # Row deletion committed first: a failed commit must not leave rows whose
-    # audio is already gone.
-    for r in rows:
-        p = _safe_output_path(r["audio_path"])
-        if p and os.path.exists(p):
-            with contextlib.suppress(OSError):
-                os.remove(p)
+        where = " WHERE COALESCE(starred, 0) = 0" if keep_starred else ""
+        rows = conn.execute(
+            "DELETE FROM generation_history" + where + " RETURNING id, audio_path"
+        ).fetchall()
+        if rows:
+            protected_paths = {
+                _safe_output_path(path)
+                for (path,) in conn.execute("SELECT DISTINCT audio_path FROM generation_history")
+            }
+            protected_paths.update(
+                os.path.realpath(path) for (path,) in conn.execute("SELECT destination_path FROM export_history")
+                if path and os.path.isabs(path)
+            )
+            project_sources = [
+                source for (source,) in conn.execute(
+                    "SELECT audio_path FROM studio_projects UNION ALL "
+                    "SELECT video_path FROM studio_projects UNION ALL "
+                    "SELECT state_json FROM studio_projects UNION ALL "
+                    "SELECT job_data FROM dub_history UNION ALL SELECT tracks FROM dub_history"
+                ) if source
+            ]
+            for name in {row["audio_path"] for row in rows if row["audio_path"]}:
+                path = _safe_output_path(name)
+                if (
+                    not path or not name.lower().endswith(".wav") or path in protected_paths
+                    or os.path.islink(os.path.join(OUTPUTS_DIR, name))
+                    or any(name in source for source in project_sources)
+                ):
+                    continue
+                _remove_wav_if_unreferenced(conn, name, defer=doomed)
+    _remove_deferred_wavs(doomed)
     event_bus.emit("generation_history")
-    return {"cleared": True}
+    return {"cleared": True, "deleted_ids": [row["id"] for row in rows]}
 
 @router.delete("/history/{history_id}", dependencies=[Depends(require_admin)])
 def delete_single_history(history_id: str):

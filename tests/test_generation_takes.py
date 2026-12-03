@@ -13,9 +13,11 @@ Four layers:
   * Delete-take file safety: the WAV goes only when no other history row
     references it.
 """
+import json
 import os
 import sqlite3
 import sys
+from contextlib import contextmanager
 
 import pytest
 
@@ -360,6 +362,58 @@ def test_delete_take_spares_file_shared_with_another_row(api):
     assert wav.exists(), "file still referenced by 'b' must survive"
     client.delete("/history/b")
     assert not wav.exists(), "last reference gone → file cleaned up"
+
+
+def test_clear_history_retains_starred_and_only_unlinks_unreferenced_wavs(api, tmp_path):
+    client, dbf, outdir, _gen = api
+    # Older unstarred takes beyond the list's 50-row window must also clear.
+    takes = [_insert_take(dbf, outdir, f"t{i}", i) for i in range(51)]
+    shared = _insert_take(dbf, outdir, "star", 0, starred=1)
+    _insert_take(dbf, outdir, "shared", 1, audio_path=shared.name)
+    project = _insert_take(dbf, outdir, "project", 1)
+    export = _insert_take(dbf, outdir, "export", 1)
+    external_export = tmp_path / "copy.wav"
+    external_export.write_bytes(takes[0].read_bytes())
+    voices = tmp_path / "voices"
+    voices.mkdir()
+    reference = voices / "reference.wav"
+    reference.write_bytes(b"reference")
+    with sqlite3.connect(dbf) as conn:
+        conn.execute("INSERT INTO voice_profiles (id, name, ref_audio_path) VALUES ('voice', 'Saved voice', ?)", (reference.name,))
+        conn.execute("INSERT INTO studio_projects (id, name, state_json) VALUES ('project', 'Project', ?)", (json.dumps({"audio": str(project)}),))
+        conn.execute("INSERT INTO export_history (id, destination_path) VALUES ('export', ?), ('copy', ?)", (str(export), str(external_export)))
+    assert "t0" not in {row["id"] for row in client.get("/history").json()}
+    removed = client.delete("/history?keep_starred=true").json()["deleted_ids"]
+    assert set(removed) == {p.stem for p in takes} | {"shared", "project", "export"}
+    assert [row["id"] for row in client.get("/history").json()] == ["star"]
+    assert shared.exists() and all(not path.exists() for path in takes)
+
+    assert client.delete("/history?keep_starred=false").json()["deleted_ids"] == ["star"]
+    assert not shared.exists()
+    with sqlite3.connect(dbf) as conn:
+        assert conn.execute("SELECT id FROM generation_history").fetchall() == []
+        assert conn.execute("SELECT name, ref_audio_path FROM voice_profiles").fetchall() == [("Saved voice", reference.name)]
+    assert project.exists() and export.exists() and external_export.exists()
+    assert reference.read_bytes() == b"reference"
+
+
+def test_clear_history_keeps_database_and_wav_if_transaction_fails(api, monkeypatch):
+    _client, dbf, outdir, gen = api
+    wav = _insert_take(dbf, outdir, "take", 1)
+    db_conn = gen.db_conn
+
+    @contextmanager
+    def fail_at_commit():
+        with db_conn() as conn:
+            yield conn
+            raise sqlite3.OperationalError("test rollback")
+
+    monkeypatch.setattr(gen, "db_conn", fail_at_commit)
+    with pytest.raises(sqlite3.OperationalError, match="test rollback"):
+        gen.clear_history(keep_starred=False)
+    with sqlite3.connect(dbf) as conn:
+        assert conn.execute("SELECT id FROM generation_history").fetchall() == [("take",)]
+    assert wav.exists()
 
 
 # ── retention setting endpoint ───────────────────────────────────────────────

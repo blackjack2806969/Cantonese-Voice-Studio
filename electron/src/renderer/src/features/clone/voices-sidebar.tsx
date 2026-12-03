@@ -8,6 +8,7 @@ import { ProfileAvatar } from '@/components/profile-avatar';
 import { setWorkspace } from '@/lib/store/workspace';
 import { openTake, reuseTake, useSelectedTake } from '@/lib/store/takes';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { useIsMutating } from '@tanstack/react-query';
 import {
   FingerprintIcon,
   PencilIcon,
@@ -28,11 +29,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { formatClock } from '@/components/media-clock';
 import {
+  clearHistoryMutationKey,
   useClearHistory,
   useDeleteHistoryItem,
   useHistory,
   useToggleStarred,
 } from '@/hooks/use-history';
+import { useGenerateClone } from '@/hooks/use-generate';
 import { useDeleteProfile, useProfiles } from '@/hooks/use-profiles';
 import { audioMp3Url, audioUrl } from '@/lib/api/client';
 import { fullTake } from '@/lib/api/history';
@@ -557,9 +560,14 @@ export function RecentTakes({ scrollRef, workspace = false, onOpen, selectedId }
   const history = useHistory();
   const deleteItem = useDeleteHistoryItem();
   const clearHistory = useClearHistory();
+  const { isGenerating, clearFinished } = useGenerateClone();
+  const clearing = useIsMutating({ mutationKey: clearHistoryMutationKey }) > 0;
   const toggleStarred = useToggleStarred();
   const [filter, setFilter] = useState<'all' | 'clone' | 'design' | 'starred'>('all');
   const [confirmClear, setConfirmClear] = useState(false);
+  const [keepStarred, setKeepStarred] = useState(true);
+  const clearDisabled = clearing || isGenerating;
+  const hasHistory = (history.data?.length ?? 0) > 0;
 
   const filtered = useMemo(() => {
     const all = (history.data ?? []).filter(
@@ -622,14 +630,18 @@ export function RecentTakes({ scrollRef, workspace = false, onOpen, selectedId }
             <StarIcon />
           </ToggleGroupItem>
         </ToggleGroup>
-        {!onOpen && (history.data?.length ?? 0) > 0 ? (
+        {hasHistory ? (
           <Button
             variant="ghost"
             size="xs"
             className="shrink-0 text-muted-foreground hover:text-destructive"
             aria-label={t('clone.history_clear')}
             title={t('clone.history_clear')}
-            onClick={() => setConfirmClear(true)}
+            disabled={clearDisabled}
+            onClick={() => {
+              setKeepStarred(true);
+              setConfirmClear(true);
+            }}
           >
             <Trash2Icon data-icon="inline-start" />
             <span className="sr-only">{t('clone.history_clear')}</span>
@@ -666,10 +678,24 @@ export function RecentTakes({ scrollRef, workspace = false, onOpen, selectedId }
         title={t('clone.history_clear')}
         description={t('clone.history_clear_confirm')}
         confirmLabel={t('common.delete')}
+        confirmDisabled={clearDisabled || !hasHistory}
         onConfirm={async () => {
-          await clearHistory.mutateAsync();
+          if (clearDisabled || !hasHistory) return;
+          const { deleted_ids } = await clearHistory.mutateAsync(keepStarred);
+          if (deleted_ids.length) clearFinished();
         }}
-      />
+      >
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-4 accent-primary"
+            checked={keepStarred}
+            disabled={clearing}
+            onChange={(event) => setKeepStarred(event.target.checked)}
+          />
+          {t('clone.history_keep_starred')}
+        </label>
+      </ConfirmDialog>
     </>
   );
 }

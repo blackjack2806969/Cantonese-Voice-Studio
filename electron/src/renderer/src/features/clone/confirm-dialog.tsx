@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { rendererTask } from '@/lib/global-error-recovery';
@@ -19,6 +20,8 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
+  children?: ReactNode;
+  confirmDisabled?: boolean;
   onConfirm: () => void | Promise<void>;
   onCancel?: () => void | Promise<void>;
 }
@@ -31,6 +34,8 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel,
   destructive = true,
+  children,
+  confirmDisabled,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -42,6 +47,7 @@ export function ConfirmDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
+        {children}
         <DialogFooter>
           <DialogClose
             render={<Button variant="outline" onClick={() => rendererTask(() => onCancel?.())} />}
@@ -50,6 +56,7 @@ export function ConfirmDialog({
           </DialogClose>
           <Button
             variant={destructive ? 'destructive' : 'default'}
+            disabled={confirmDisabled}
             onClick={() =>
               rendererTask(async () => {
                 await onConfirm();

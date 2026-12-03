@@ -12,6 +12,7 @@ import {
   deleteHistoryItem,
   listHistory,
   setHistoryStarred,
+  type ClearHistoryResult,
   type StarredResponse,
 } from '@/lib/api/history';
 import type { HistoryItem } from '@/lib/api/types';
@@ -19,6 +20,10 @@ import { tr } from '@/lib/i18n-text';
 import { queryKeys } from '@/lib/query';
 import { useBackendStatus } from './use-backend-status';
 import { isBackendReachable } from '@shared/utils/backendStage';
+import { activePlaybackSource, stopActivePlayback } from '@/lib/audio/playback';
+import { closeDock, isClipPlaying, nowPlayingStore } from '@/lib/store/now-playing';
+import { clearLatestOutput, outputStore } from '@/lib/store/output';
+import { openTake, useSelectedTake } from '@/lib/store/takes';
 
 const HISTORY_STALE_MS = 10_000;
 
@@ -43,11 +48,33 @@ export function useDeleteHistoryItem(): UseMutationResult<void, Error, string> {
   });
 }
 
-export function useClearHistory(): UseMutationResult<void, Error, void> {
+export const clearHistoryMutationKey = ['clear-generation-history'] as const;
+
+export function useClearHistory(): UseMutationResult<ClearHistoryResult, Error, boolean> {
   const queryClient = useQueryClient();
+  const selectedTake = useSelectedTake();
   return useMutation({
+    mutationKey: clearHistoryMutationKey,
     mutationFn: clearHistory,
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.history }),
+    onSuccess: async ({ deleted_ids }) => {
+      const deleted = new Set(deleted_ids);
+      const outputId = outputStore.state.result?.id;
+      if (outputId && deleted.has(outputId)) {
+        if (activePlaybackSource() === 'output') stopActivePlayback();
+        clearLatestOutput();
+      }
+      const dock = nowPlayingStore.state;
+      if (dock?.source.startsWith('take-') && deleted.has(dock.source.slice('take-'.length))) {
+        if (isClipPlaying(activePlaybackSource(), dock.source)) stopActivePlayback();
+        closeDock();
+      }
+      if (selectedTake && deleted.has(selectedTake.id)) openTake(null);
+      await queryClient.cancelQueries({ queryKey: queryKeys.history });
+      queryClient.setQueryData<HistoryItem[]>(queryKeys.history, (takes) =>
+        takes?.filter((take) => !deleted.has(take.id)),
+      );
+      await queryClient.invalidateQueries({ queryKey: queryKeys.history });
+    },
     onError: (err) => {
       toast.error(tr('clone.history_clear_failed', { message: describeError(err) }));
     },

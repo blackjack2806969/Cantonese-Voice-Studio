@@ -460,3 +460,14 @@ physical Mac remains open.
 - Expanded and collapsed screenshots were captured from that Electron window.
   Packaged macOS ARM64 and physical Mac acceptance are pending. No installer
   was published.
+
+## v0.4.11 — Clear History
+
+- Based on the released v0.4.10 application (`a3254c83c`). Clone and the
+  full History page share one Clear history action. The confirmation keeps
+  starred takes by default and applies to the full generation history.
+- Deleted WAVs are limited to unreferenced history audio after the SQLite
+  commit. The action preserves saved voice references, exported audio and
+  files still used by retained takes or saved projects.
+- The experimental networking work stays on its separate diagnostic branch.
+  The company-network issue remains unresolved.
