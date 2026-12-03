@@ -492,3 +492,12 @@ physical Mac remains open.
   files still used by retained takes or saved projects.
 - The experimental networking work stays on its separate diagnostic branch.
   The company-network issue remains unresolved.
+- Local checks passed 70 Python and 106 Electron tests, plus TypeScript,
+  locale checks and the Electron build. The [original ARM64 run](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/47151648210)
+  built both installers and passed offline STT, TTS, Pitch Editor and
+  native export checks. Clear History removed the expected database rows.
+  A previously played WAV still returned HTTP 200 in the harness, which
+  could not establish whether the file remained on disk.
+- The [ARM64 retest](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/47184227656)
+  reuses the same installers and checks the actual WAV paths. Publication and
+  integration into main depend on the full packaged and upgrade checks.
