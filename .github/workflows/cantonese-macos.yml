@@ -3,7 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main, cantonese-offline, release-validation/v0.4.10]
-    tags: ['cantonese-macos-*']
+    # v0.4.11 is published from the verified feature-branch artifact.
+    tags: ['cantonese-macos-*', '!cantonese-macos-0.4.11']
     paths:
       - 'backend/**'
       - 'electron/**'
@@ -66,6 +67,7 @@ jobs:
           uv pip install pytest httpx
           export PATH="$PWD/electron/build/media-tools:$PATH"
           .venv/bin/python -m pytest tests/test_lexical_pitch.py tests/test_lexical_pitch_api.py tests/test_cantonese_offline.py tests/test_model_licenses.py tests/test_startup_profile_reconcile_background.py -q
+          .venv/bin/python -m pytest tests/test_generation_takes.py -k 'clear_history or delete_take' -q
           /usr/bin/sandbox-exec -f packaging/cantonese/offline.sb .venv/bin/python scripts/check_cantonese_sandbox.py
       - name: Build and test the existing Electron UI
         if: github.ref_name != 'release-validation/v0.4.10'
@@ -76,6 +78,7 @@ jobs:
           bun run --cwd electron typecheck
           cd electron
           bun x vitest run src/main/app-identity.test.ts src/renderer/src/features/tools/lexical-pitch.test.tsx src/main/cantonese-offline.test.ts src/main/ipc-registry.test.ts src/main/backend-supervise.test.ts src/main/backend-startup-budget.test.ts src/main/backend-startup-failure.test.ts src/renderer/src/components/backend-gate.test.tsx src/renderer/src/hooks/use-tts-readiness.test.tsx src/renderer/src/hooks/use-generate.test.tsx src/renderer/src/features/clone/action-bar.test.tsx src/renderer/src/components/engine-notice.test.tsx src/renderer/src/hooks/use-reference-transcript.test.ts
+          bun x vitest run src/renderer/src/features/clone/history-clear.test.tsx src/renderer/src/features/clone/confirm-dialog-diagnostics.test.tsx src/renderer/src/lib/api/history.test.ts
           bun run build
           bun run build:web
           bun x electron-builder --config electron-builder.config.mjs --mac --arm64 --publish never
@@ -159,25 +162,35 @@ jobs:
           PYTHON
           CANTONESE_SMOKE_EXECUTABLE="$bundle/Contents/MacOS/cantonese-offline" \
             node electron/tests/cantonese-packaged-smoke.mjs
-      - name: Verify upgrade from the published v0.4.8 application
-        if: github.ref_name == 'release-validation/v0.4.10'
+      - name: Verify upgrade from the published application
+        if: github.ref_name == 'release-validation/v0.4.10' || github.ref_name == 'feat/v0.4.11-history-clear'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test "$(git rev-parse HEAD)" = "$CANTONESE_V0410_SOURCE"
-          baseline="$RUNNER_TEMP/cantonese-v048"
+          if [[ "$GITHUB_REF_NAME" == "release-validation/v0.4.10" ]]; then
+            test "$(git rev-parse HEAD)" = "$CANTONESE_V0410_SOURCE"
+            baseline_version=0.4.8
+            candidate_version=0.4.10
+            digest=14773a9f1a9d953c6ea79268bd610765479dfa21bec6a6032ee3ca0742363e5a
+          else
+            baseline_version=0.4.10
+            candidate_version=0.4.11
+            digest=9904daf54153769fd09da7ef8164c4ae095203a8d739c3815dc0a9d67d718cb8
+          fi
+          baseline="$RUNNER_TEMP/cantonese-v$baseline_version"
+          archive="Cantonese-Voice-Studio-$baseline_version-mac-arm64.zip"
           mkdir -p "$baseline"
-          gh release download cantonese-macos-0.4.8 --repo "$GITHUB_REPOSITORY" \
-            --pattern 'Cantonese-Voice-Studio-0.4.8-mac-arm64.zip' --dir "$baseline"
+          gh release download "cantonese-macos-$baseline_version" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$archive" --dir "$baseline"
           (
             cd "$baseline"
-            printf '%s  %s\n' 14773a9f1a9d953c6ea79268bd610765479dfa21bec6a6032ee3ca0742363e5a \
-              Cantonese-Voice-Studio-0.4.8-mac-arm64.zip | shasum -a 256 -c -
-            /usr/bin/ditto -x -k Cantonese-Voice-Studio-0.4.8-mac-arm64.zip .
+            printf '%s  %s\n' "$digest" "$archive" | shasum -a 256 -c -
+            /usr/bin/ditto -x -k "$archive" .
           )
           node electron/tests/cantonese-upgrade-smoke.mjs \
             "$baseline/Cantonese Voice Studio.app/Contents/MacOS/cantonese-offline" \
-            "/Applications/Cantonese Voice Studio.app/Contents/MacOS/cantonese-offline"
+            "/Applications/Cantonese Voice Studio.app/Contents/MacOS/cantonese-offline" \
+            "$baseline_version" "$candidate_version"
       - name: Retain packaged test evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
