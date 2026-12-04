@@ -502,6 +502,11 @@ physical Mac remains open.
   was configured to reuse the same installers and check the actual WAV paths.
   GitHub cancelled it before allocating a runner. The job annotation reads
   “The job was not acquired by Runner of type hosted even after multiple
-  attempts” and identifies macOS ARM64 capacity constraints. No retest or
-  upgrade steps ran. Publication and integration into main remain gated on
-  those checks.
+  attempts” and identifies macOS ARM64 capacity constraints.
+- [Retest attempt 3](https://github.com/blackjack2806969/Cantonese-Voice-Studio/actions/runs/47184227656/attempts/3)
+  passed packaged acceptance and the v0.4.10 upgrade. The stable
+  [v0.4.11 release](https://github.com/blackjack2806969/Cantonese-Voice-Studio/releases/tag/cantonese-macos-0.4.11)
+  uses the original verified DMG and ZIP from source commit `96aaf0aa4`,
+  which is contained in main. Anonymous checks confirmed GitHub marks it
+  Latest and serves both installer URLs. Physical Mac acceptance remains
+  unverified.
